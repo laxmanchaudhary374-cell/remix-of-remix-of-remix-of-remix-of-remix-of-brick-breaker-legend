@@ -1055,7 +1055,10 @@ if (
 
       // ---- Boss breathes fireballs at the paddle ----
       const aliveB = bricks.filter(b => !b.destroyed);
-      if (aliveB.length > 0 && !levelCompletingRef.current) {
+            const anyBallMoving = ballsRef.current.some(
+        (b) => !magnetBallsRef.current.has(b.id) && (b.velocity.dx !== 0 || b.velocity.dy !== 0)
+      );
+      if (aliveB.length > 0 && !levelCompletingRef.current && anyBallMoving) {
         const enraged = hpRatio <= 0.25;
         monsterFireCdRef.current -= deltaTime;
         if (monsterFireCdRef.current <= 0) {
