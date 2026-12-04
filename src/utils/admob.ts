@@ -341,7 +341,7 @@ export async function showInterstitialAd(
           pendingAdMobOutcome = null;
           pendingAdMobShowCallback = null;
           reject(new Error('AdMob interstitial lifecycle timeout'));
-        }, 5000);
+        }, 180000);
         pendingAdMobOutcome = (value) => {
           if (finished) return;
           finished = true;
@@ -392,7 +392,7 @@ export async function showInterstitialAd(
             listener?.remove();
             reject(new Error('Chartboost interstitial timeout'));
           }
-        }, 4000);
+        }, 120000);
 
         Chartboost.addListener('interstitialEvent', (data) => {
           if (settled) return;
