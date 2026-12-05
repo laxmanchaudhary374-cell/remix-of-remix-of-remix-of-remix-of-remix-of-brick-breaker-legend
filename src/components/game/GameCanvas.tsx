@@ -631,14 +631,18 @@ if (isShockRef.current) {
       // Bricks must finish falling into place before the ball can launch
       if (performance.now() - levelStartTimeRef.current < ENTRANCE_MS + 250) return;
       audioManager.playMagnetRelease();
-      const stuckIds = new Set(magnetBallsRef.current);
+          const stuckList = Array.from(magnetBallsRef.current);
+      const stuckIds = new Set(stuckList);
       magnetBallsRef.current.clear();
-      const angle = aimAngleRef.current;
+      const baseAngle = aimAngleRef.current;
+      const count = stuckList.length;
+      const fanStep = count > 1 ? Math.min(0.22, 0.9 / (count - 1)) : 0;
       setBalls(prevBalls => prevBalls.map(ball => {
         if (stuckIds.has(ball.id)) {
           const speed = engineRef.current.ballSpeed;
-          // Initial launch follows the aim arrow; magnet releases go up randomly
-                    const releaseAngle = angle;
+          const idx = stuckList.indexOf(ball.id);
+          const rawAngle = baseAngle + (idx - (count - 1) / 2) * fanStep;
+          const releaseAngle = Math.max(-Math.PI + 0.12, Math.min(-0.12, rawAngle));
           return {
             ...ball,
             velocity: {
@@ -1192,15 +1196,21 @@ setBalls([newBall]);
     // Update balls with sub-stepping for smoothness
     setBalls(prevBalls => {
       const newBalls = prevBalls.map(ball => {
-        if (magnetBallsRef.current.has(ball.id)) {
-          // Ball is stuck to paddle — keep it on top of paddle, no velocity.
-          // It only releases on user tap or magnet expiry (no auto-release).
+                if (magnetBallsRef.current.has(ball.id)) {
+          // Spread stuck balls along the paddle so they are all visible
+          const stuckList = Array.from(magnetBallsRef.current);
+          const idx = stuckList.indexOf(ball.id);
+          const count = stuckList.length;
+          const offset = (idx - (count - 1) / 2) * 26;
           return {
             ...ball,
-            position: { x: paddle.x + paddle.width / 2, y: paddle.y - ball.radius - 1 },
+            position: {
+              x: paddle.x + paddle.width / 2 + offset,
+              y: paddle.y - ball.radius - 1,
+            },
             velocity: { dx: 0, dy: 0 },
           };
-        }
+                }
         
         let { x, y } = ball.position;
         let { dx, dy } = ball.velocity;
