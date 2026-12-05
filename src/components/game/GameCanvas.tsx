@@ -23,6 +23,7 @@ import {
   getBricksInExplosionRadius,
   getChainedBricks,
   updateMovingBricks,
+    applyRowColors,
 } from '@/utils/gameUtils';
 import { drawPremiumBrick, drawPremiumPaddle, drawPremiumBall } from '@/utils/brickRenderer';
 import {
@@ -242,8 +243,9 @@ useEffect(() => {
     
     // Keep bottom area free for paddle
     const BRICK_FREE_TOP = GAME_HEIGHT * 0.65;
-    const newBricks: Brick[] = level.bricks
-      .filter(brick => (brick.y + brick.height) <= BRICK_FREE_TOP)
+        const newBricks: Brick[] = applyRowColors(
+      level.bricks.filter(brick => (brick.y + brick.height) <= BRICK_FREE_TOP)
+    )
       .map((brick) => ({
         ...brick,
         id: generateId(),
