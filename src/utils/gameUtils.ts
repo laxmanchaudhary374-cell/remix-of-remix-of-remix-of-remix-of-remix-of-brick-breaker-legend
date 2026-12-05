@@ -286,3 +286,38 @@ export const updateGhostBricks = (bricks: Brick[], time: number): Brick[] => {
     };
   });
 };
+
+// ---- Row-based brick colours -------------------------------------------
+// Every brick in the same row gets the same colour, so patterns read clearly.
+const ROW_COLOR_CYCLE: BrickColor[] = [
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'cyan',
+  'purple',
+  'magenta',
+];
+
+export function applyRowColors(bricks: Brick[]): Brick[] {
+  const rowKeys = Array.from(new Set(bricks.map(b => Math.round(b.y / 4)))).sort(
+    (a, b) => a - b
+  );
+  const indexOfRow = new Map<number, number>();
+  rowKeys.forEach((key, i) => indexOfRow.set(key, i));
+
+  return bricks.map(brick => {
+    // Gameplay-critical bricks keep their own colour so players can spot them
+    if (
+      brick.type === 'indestructible' ||
+      brick.type === 'explosive' ||
+      brick.type === 'moving' ||
+      brick.type === 'chain' ||
+      brick.type === 'rainbow'
+    ) {
+      return brick;
+    }
+    const row = indexOfRow.get(Math.round(brick.y / 4)) ?? 0;
+    return { ...brick, color: ROW_COLOR_CYCLE[row % ROW_COLOR_CYCLE.length] };
+  });
+}
