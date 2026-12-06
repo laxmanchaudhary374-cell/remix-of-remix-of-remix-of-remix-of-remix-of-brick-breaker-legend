@@ -11,7 +11,7 @@ import NotFound from "./pages/NotFound";
 import { showBannerAd, initAdMob } from "./utils/admob";
 import Chartboost from "./utils/chartboost";
 import OfflineNotice from './components/OfflineNotice';
-
+import { audioManager } from './utils/audioManager';
 const queryClient = new QueryClient();
 
 const App = () => {
@@ -23,6 +23,17 @@ const App = () => {
     startAds();
   }, []);
 
+  // Click sound on every button in the game
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && target.closest('button, [role="button"]')) {
+        audioManager.playButtonClick();
+      }
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
 <OfflineNotice />
