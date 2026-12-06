@@ -252,22 +252,32 @@ useEffect(() => {
         destroyed: false,
         originalX: brick.x,
       }));
-        // Moving bricks live only in the TOP ROW so the pattern stays readable,
-    // and the whole row slides together.
+            // ---- Moving row + blinking row: a random line every level ----
     const rowYs = Array.from(new Set(newBricks.map(b => Math.round(b.y)))).sort((a, b) => a - b);
+
+    // Clear the randomly generated moving/ghost bricks — we control these rows ourselves
     newBricks.forEach(b => {
-      const rowIndex = rowYs.indexOf(Math.round(b.y));
-      if (b.type === 'moving' && rowIndex > 0) b.type = 'normal';
+      if (b.type === 'moving' || b.type === 'ghost') b.type = 'normal';
     });
-    newBricks.forEach(b => {
-      if (Math.round(b.y) === rowYs[0]) b.type = 'moving';
-    });
-    
-    // One full row blinks: invisible 1 second, visible 1 second
-    if (rowYs.length > 2) {
-      const blinkY = rowYs[2];
+
+    // Monster levels stay exactly as they are: the whole structure slides as one body
+    if (!isMonsterLevel(gameState.level) && rowYs.length >= 3) {
+      const rowCount = rowYs.length;
+
+      // Moving row = one of the top two rows (random each level)
+      const moveRow = Math.floor(Math.random() * Math.min(2, rowCount));
+
+      // Blinking row = any other row (random each level)
+      let blinkRow = moveRow;
+      while (blinkRow === moveRow) blinkRow = Math.floor(Math.random() * rowCount);
+
+      const moveY = rowYs[moveRow];
+      const blinkY = rowYs[blinkRow];
+
       newBricks.forEach(b => {
-        if (Math.round(b.y) === blinkY && b.type !== 'moving') b.type = 'ghost';
+        const y = Math.round(b.y);
+        if (y === moveY) b.type = 'moving';
+        else if (y === blinkY) b.type = 'ghost';
       });
     }
     bricksRef.current = newBricks;
@@ -1055,7 +1065,7 @@ if (
     });
 
     // Update moving bricks
-      setBricks(prev => updateMovingBricks(prev, deltaTime, nextGameTime));
+            setBricks(prev => updateMovingBricks(prev, deltaTime, nextGameTime, gameState.level));
 
     // Monster level: slide the whole creature left <-> right as one body
     if (isMonsterLevel(gameState.level)) {
