@@ -1,4 +1,4 @@
-// Level Pattern Generator for 2000 levels
+// Level Pattern Generator for 4000 levels
 // Creates diverse brick patterns with increasing difficulty
 
 import { LevelConfig, BrickColor } from '@/types/game';
