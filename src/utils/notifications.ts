@@ -23,7 +23,7 @@ export async function initDailyReminder(): Promise<void> {
     }
 
     try {
-      await plugin.cancel({ notifications: [{ id: 1001 }] });
+        await plugin.cancel({ notifications: [{ id: 1001 }, { id: 1002 }, { id: 1003 }] });
     } catch {}
 
     const MESSAGES = [
@@ -41,15 +41,28 @@ export async function initDailyReminder(): Promise<void> {
 
     const randomMessage = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
 
+        const DAY = 24 * 60 * 60 * 1000;
+    const pick = (i: number) => MESSAGES[(i + Math.floor(Math.random() * MESSAGES.length)) % MESSAGES.length];
+
     await plugin.schedule({
       notifications: [
         {
           id: 1001,
-          title: "Brick Breaker Legend",
-          body: randomMessage,
-          schedule: {
-            at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
-          }
+          title: "Neon Brick Breaker Ball",
+          body: pick(0),
+          schedule: { at: new Date(Date.now() + 5 * DAY) }
+        },
+        {
+          id: 1002,
+          title: "Neon Brick Breaker Ball",
+          body: pick(3),
+          schedule: { at: new Date(Date.now() + 10 * DAY) }
+        },
+        {
+          id: 1003,
+          title: "Neon Brick Breaker Ball",
+          body: pick(6),
+          schedule: { at: new Date(Date.now() + 15 * DAY) }
         }
       ]
     });
