@@ -1,16 +1,21 @@
 import React from 'react';
 import { Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
-const RATE_KEY = 'neon_breaker_rate_prompted';
+const RATE_KEY = 'neon_breaker_rate_prompted'; // stores how many times we asked
 
 export const shouldShowRatePrompt = (level: number): boolean => {
-  if (level < 10) return false;
-  try { return localStorage.getItem(RATE_KEY) !== '1'; } catch { return false; }
+  if (level !== 10 && level !== 20 && level !== 30) return false;
+  try {
+    const count = parseInt(localStorage.getItem(RATE_KEY) || '0', 10);
+    return count < 3;
+  } catch { return false; }
 };
 
 export const markRatePrompted = () => {
-  try { localStorage.setItem(RATE_KEY, '1'); } catch {}
+  try {
+    const count = parseInt(localStorage.getItem(RATE_KEY) || '0', 10);
+    localStorage.setItem(RATE_KEY, String(count + 1));
+  } catch {}
 };
 
 interface Props {
