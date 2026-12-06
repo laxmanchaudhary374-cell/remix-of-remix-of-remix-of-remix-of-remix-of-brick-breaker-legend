@@ -245,31 +245,16 @@ export const getChainedBricks = (
   return chainedBricks;
 };
 
-export const updateMovingBricks = (bricks: Brick[], deltaTime: number): Brick[] => {
+export const updateMovingBricks = (bricks: Brick[], deltaTime: number, gameTime = 0): Brick[] => {
+  // Every moving brick slides together, same direction, same time.
+  const SPEED = 1.2;   // how fast the row slides
+  const RANGE = 24;    // pixels left and right
+  const offset = Math.sin(gameTime * SPEED) * RANGE;
+
   return bricks.map(brick => {
     if (brick.type !== 'moving' || brick.destroyed) return brick;
-    
-    const speed = brick.moveSpeed || 50;
-    const range = brick.moveRange || 40;
     const originalX = brick.originalX ?? brick.x;
-    
-    let newX = brick.x + (brick.moveDirection || 1) * speed * deltaTime;
-    let newDirection = brick.moveDirection || 1;
-    
-    if (newX > originalX + range) {
-      newX = originalX + range;
-      newDirection = -1;
-    } else if (newX < originalX - range) {
-      newX = originalX - range;
-      newDirection = 1;
-    }
-    
-    return {
-      ...brick,
-      x: newX,
-      moveDirection: newDirection,
-      originalX,
-    };
+    return { ...brick, x: originalX + offset, originalX };
   });
 };
 
