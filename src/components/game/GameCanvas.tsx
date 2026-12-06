@@ -262,6 +262,14 @@ useEffect(() => {
     newBricks.forEach(b => {
       if (Math.round(b.y) === rowYs[0]) b.type = 'moving';
     });
+    
+    // One full row blinks: invisible 1 second, visible 1 second
+    if (rowYs.length > 2) {
+      const blinkY = rowYs[2];
+      newBricks.forEach(b => {
+        if (Math.round(b.y) === blinkY && b.type !== 'moving') b.type = 'ghost';
+      });
+    }
     bricksRef.current = newBricks;
 setBricks(newBricks);
 
@@ -2463,6 +2471,7 @@ explosions.forEach(explosion => {
     } else {
       bricks.forEach(brick => {
         if (brick.destroyed) return;
+                if (brick.type === 'ghost' && Math.floor(gameTime) % 2 === 1) return;
         if (entranceT < 1) {
           // Fall-in entrance: each brick drops from above and settles
           const delay = (((brick.y * 0.6 + brick.x * 0.4) % 260) / 260) * 0.35;
