@@ -252,7 +252,16 @@ useEffect(() => {
         destroyed: false,
         originalX: brick.x,
       }));
-    
+        // Moving bricks live only in the TOP ROW so the pattern stays readable,
+    // and the whole row slides together.
+    const rowYs = Array.from(new Set(newBricks.map(b => Math.round(b.y)))).sort((a, b) => a - b);
+    newBricks.forEach(b => {
+      const rowIndex = rowYs.indexOf(Math.round(b.y));
+      if (b.type === 'moving' && rowIndex > 0) b.type = 'normal';
+    });
+    newBricks.forEach(b => {
+      if (Math.round(b.y) === rowYs[0]) b.type = 'moving';
+    });
     bricksRef.current = newBricks;
 setBricks(newBricks);
 
@@ -1038,7 +1047,7 @@ if (
     });
 
     // Update moving bricks
-    //setBricks(prev => updateMovingBricks(prev, deltaTime));
+      setBricks(prev => updateMovingBricks(prev, deltaTime, nextGameTime));
 
     // Monster level: slide the whole creature left <-> right as one body
     if (isMonsterLevel(gameState.level)) {
