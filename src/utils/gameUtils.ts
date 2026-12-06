@@ -245,9 +245,10 @@ export const getChainedBricks = (
   return chainedBricks;
 };
 
-export const updateMovingBricks = (bricks: Brick[], deltaTime: number, gameTime = 0): Brick[] => {
+export const updateMovingBricks = (bricks: Brick[], deltaTime: number, gameTime = 0, level = 1): Brick[] => {
   // Every moving brick slides together, same direction, same time.
-  const SPEED = 1.2;   // how fast the row slides
+  // Speed starts faster and grows slightly with every level.
+  const SPEED = 1.9 + Math.min(level * 0.02, 0.9);
   const RANGE = 24;    // pixels left and right
   const offset = Math.sin(gameTime * SPEED) * RANGE;
 
