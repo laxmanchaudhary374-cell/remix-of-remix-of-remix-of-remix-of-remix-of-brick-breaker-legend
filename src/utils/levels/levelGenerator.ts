@@ -1312,7 +1312,7 @@ case 'ring': bricks = generateRingPattern(level, params); break;
 // Generate all 2000 levels
 export const generateAllLevels = (): LevelConfig[] => {
   const levels: LevelConfig[] = [];
-  for (let i = 1; i <= 2000; i++) {
+    for (let i = 1; i <= 4000; i++) {
     levels.push(generateLevel(i));
   }
   return levels;
