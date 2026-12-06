@@ -28,7 +28,12 @@ const ZONES = [
   { name: 'Black Hole', from: 1041, to: 1260, color: '#5500cc' },
   { name: 'Multiverse', from: 1261, to: 1500, color: '#00bbbb' },
   { name: 'Singularity', from: 1501, to: 1750, color: '#cc2266' },
-  { name: 'Infinity', from: 1751, to: 2000, color: '#bbbb00' },
+    { name: 'Infinity', from: 1751, to: 2000, color: '#bbbb00' },
+  { name: 'Eternity', from: 2001, to: 2300, color: '#66cc00' },
+  { name: 'Omega', from: 2301, to: 2650, color: '#00cc66' },
+  { name: 'Genesis', from: 2651, to: 3000, color: '#0099ff' },
+  { name: 'Nova', from: 3001, to: 3400, color: '#cc66ff' },
+  { name: 'Cosmos', from: 3401, to: 4000, color: '#ffcc00' },
 ];
 
 const getZoneForLevel = (level: number) => {
