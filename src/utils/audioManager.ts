@@ -498,6 +498,12 @@ startMonsterMusic(): void {
       this.startBackgroundMusic();
     }
   }
+  
+  playButtonClick(): void {
+    if (!this.audioContext || this._masterVolume === 0) return;
+    this.playSynth(880, 0.05, 'triangle', true);
+    this.playSynth(1320, 0.04, 'sine', true, 20);
+  }
 }
 
 export const audioManager = new AudioManager();
