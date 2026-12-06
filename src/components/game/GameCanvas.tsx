@@ -155,6 +155,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const [planeRef, setPlane] = useRefState<Plane | null>(null);
   const [alienShipsRef, setAlienShips] = useRefState<any[]>([]);
     const planeSpawnedRef = useRef(false);
+    const alienSpawnedRef = useRef(false);
   const [ballSpeedRef, setBallSpeed] = useRefState(300);
   const [isFireballRef, setIsFireball] = useRefState(false);
   const [isShockRef, setIsShock] = useRefState(false);
@@ -301,7 +302,7 @@ useEffect(() => {
     bricksRef.current = newBricks;
 setBricks(newBricks);
     planeSpawnedRef.current = false;
-
+    alienSpawnedRef.current = false;
     // Monster level setup
     if (isMonsterLevel(gameState.level)) {
       const totalHp = newBricks.reduce((sum, b) => sum + b.maxHits, 0);
@@ -2753,6 +2754,47 @@ explosions.forEach(explosion => {
     });
 
     // Draw paddle with premium 3D rendering
+        // ---- Draw alien ships ----
+    for (const ship of alienShips) {
+      if (ship.hp <= 0 && (ship.hitFlash || 0) <= 0) continue;
+      const blinking = ship.hp === 1 && Math.floor(gameTime * 6) % 2 === 0;
+      const sx = ship.x;
+      const sy = ship.y;
+      ctx.save();
+      ctx.fillStyle = blinking ? '#ff3344' : ship.color;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + ship.height * 0.5);
+      ctx.lineTo(sx + ship.width * 0.25, sy);
+      ctx.lineTo(sx + ship.width * 0.75, sy);
+      ctx.lineTo(sx + ship.width, sy + ship.height * 0.5);
+      ctx.lineTo(sx + ship.width * 0.75, sy + ship.height);
+      ctx.lineTo(sx + ship.width * 0.25, sy + ship.height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = ship.hp === 1 ? '#ff5566' : 'rgba(150,240,255,0.9)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath();
+      ctx.arc(sx + ship.width / 2, sy + ship.height * 0.45, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(120,220,255,0.5)';
+      ctx.beginPath();
+      ctx.ellipse(sx + ship.width / 2, sy + ship.height + 3, ship.width * 0.3, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ---- Draw alien bullets ----
+    for (const bullet of alienBullets) {
+      ctx.save();
+      ctx.fillStyle = '#ff5533';
+      ctx.shadowColor = '#ff2200';
+      ctx.shadowBlur = 10;
+      ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+      ctx.restore();
+    }
+    
     drawPremiumPaddle(
       ctx,
       paddle.x,
