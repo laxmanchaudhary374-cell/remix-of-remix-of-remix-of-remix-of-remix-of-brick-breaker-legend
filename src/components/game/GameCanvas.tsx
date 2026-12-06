@@ -56,11 +56,29 @@ import { audioManager } from '@/utils/audioManager';
 import spaceBackground from '@/assets/space-background.jpg';
 import { getWorldBg, getWorldBgImage } from '@/utils/worldBackgrounds';
 
-// Alien ship system is currently disabled — these stubs keep dead references compiling.
-const updateAlienShips = (ships: any[], _dt: number) => ships;
-const checkBallShipCollision = (_x: number, _y: number, _r: number, _s: any) => false;
-const checkLaserShipCollision = (_x: number, _y: number, _s: any) => false;
-const getShipScore = (_s: any) => 0;
+// ---- Alien ship system ----
+const updateAlienShips = (ships: any[], dt: number) => {
+  return ships.map(ship => {
+    let x = ship.x + ship.vx * dt;
+    let vx = ship.vx;
+    if (x < 8) { x = 8; vx = Math.abs(vx); }
+    if (x + ship.width > GAME_WIDTH - 8) { x = GAME_WIDTH - 8 - ship.width; vx = -Math.abs(vx); }
+    return { ...ship, x, vx, hitFlash: Math.max(0, (ship.hitFlash || 0) - dt * 2) };
+  });
+};
+
+const checkBallShipCollision = (bx: number, by: number, br: number, ship: any) => {
+  const cx = Math.max(ship.x, Math.min(bx, ship.x + ship.width));
+  const cy = Math.max(ship.y, Math.min(by, ship.y + ship.height));
+  const dx = bx - cx;
+  const dy = by - cy;
+  return dx * dx + dy * dy <= br * br;
+};
+
+const checkLaserShipCollision = (lx: number, ly: number, ship: any) =>
+  lx >= ship.x && lx <= ship.x + ship.width && ly >= ship.y && ly <= ship.y + ship.height;
+
+const getShipScore = (ship: any) => (ship.type === 'boss' ? 500 : 250);
 
 // ---------------------------------------------------------------------------
 // useRefState: a ref that is written through a setState-shaped API.
@@ -136,7 +154,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const [levelCoinsRef, setLevelCoins] = useRefState<LevelCoin[]>([]);
   const [planeRef, setPlane] = useRefState<Plane | null>(null);
   const [alienShipsRef, setAlienShips] = useRefState<any[]>([]);
-  const [alienBulletsRef, setAlienBullets] = useRefState<any[]>([]);
+    const planeSpawnedRef = useRef(false);
   const [ballSpeedRef, setBallSpeed] = useRefState(300);
   const [isFireballRef, setIsFireball] = useRefState(false);
   const [isShockRef, setIsShock] = useRefState(false);
@@ -282,7 +300,7 @@ useEffect(() => {
     }
     bricksRef.current = newBricks;
 setBricks(newBricks);
-
+    planeSpawnedRef.current = false;
 
     // Monster level setup
     if (isMonsterLevel(gameState.level)) {
@@ -972,8 +990,11 @@ if (
 
 
 
-    // Spawn plane if no power-up dropped for 90 seconds
-    if (gameTime - lastPowerUpTime > 90 && !plane) {
+      // Monkey flies in at the start of every level, and again after 30s with no power-up
+    const needIntroPlane = !planeSpawnedRef.current && gameTime > 1.5;
+    const needTimeoutPlane = gameTime - lastPowerUpTime > 30;
+    if (!plane && (needIntroPlane || needTimeoutPlane)) {
+      planeSpawnedRef.current = true;
       setPlane({
         id: generateId(),
         x: -60,
@@ -1889,7 +1910,45 @@ explosions.forEach(explosion => {
       particleCountRef.current = next.length;
       return next;
     });
+    // ---- Spawn ships on every 5th level ----
+    if (!levelCompletingRef.current && gameState.level % 5 === 0 && !alienSpawnedRef.current && gameTime > 2) {
+      alienSpawnedRef.current = true;
+      const count = Math.min(3, 1 + Math.floor(gameState.level / 25));
+      const speed = 45 + Math.min(gameState.level * 0.7, 95);
+      setAlienShips(Array.from({ length: count }, (_, i) => ({
+        id: generateId(),
+        x: 30 + i * 95,
+        y: 42 + i * 8,
+        width: 54,
+        height: 26,
+        hp: 2,
+        maxHp: 2,
+        vx: (i % 2 === 0 ? 1 : -1) * speed,
+        speed,
+        type: 'normal',
+        color: '#7ef0ff',
+        hitFlash: 0,
+        lastShot: gameTime,
+      })));
+    }
 
+    // ---- Ships fire at the paddle every 30 seconds ----
+    if (alienShips.length > 0 && !levelCompletingRef.current) {
+      const shooters = alienShips.filter((s: any) => s.hp > 0 && gameTime - (s.lastShot || 0) >= 30);
+      if (shooters.length > 0) {
+        setAlienShips(prev => prev.map((s: any) =>
+          shooters.some((x: any) => x.id === s.id) ? { ...s, lastShot: gameTime } : s
+        ));
+        setAlienBullets(prev => [...prev, ...shooters.map((s: any) => ({
+          id: generateId(),
+          x: s.x + s.width / 2 - 3,
+          y: s.y + s.height,
+          width: 6,
+          height: 14,
+          speed: 170,
+        }))]);
+      }
+    }
     // Update alien ships
     if (alienShips.length > 0 && !levelCompletingRef.current) {
       setAlienShips(prev => {
