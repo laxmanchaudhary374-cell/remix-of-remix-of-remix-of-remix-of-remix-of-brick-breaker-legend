@@ -54,6 +54,12 @@ const StarfieldBackground: React.FC = () => {
       { x: 0.5, y: 0.1, r: 0.35, color: 'rgba(0, 150, 200, 0.07)', speed: 0.00005, phase: 4 },
     ];
 
+    // Drifting planets — each at its own speed for a parallax feel
+    const planets = [
+      { x: 0.15, y: 0.84, r: 0.16, speed: 0.00002, color: '#2b4a6b', ring: true },
+      { x: 0.85, y: 0.26, r: 0.10, speed: 0.000035, color: '#5a3a6b', ring: false },
+      { x: 0.62, y: 1.06, r: 0.22, speed: 0.000015, color: '#1d3a55', ring: false },
+    ];
     let rafId = 0;
     let lastFrame = 0;
     const FRAME_MS = 1000 / 30; // 30fps cap — saves battery
@@ -77,6 +83,46 @@ const StarfieldBackground: React.FC = () => {
         ctx.fillRect(nx - nr, ny - nr, nr * 2, nr * 2);
       }
 
+      // Drifting planets (drawn behind the stars, slow parallax)
+      for (const planet of planets) {
+        const px = (planet.x + Math.sin(time * planet.speed + planet.r * 10) * 0.04) * width;
+        const py = (planet.y + Math.cos(time * planet.speed * 0.8 + planet.r * 10) * 0.02) * height;
+        const pr = planet.r * Math.min(width, height);
+
+        const glow = ctx.createRadialGradient(px, py, pr * 0.75, px, py, pr * 1.3);
+        glow.addColorStop(0, 'rgba(90, 160, 255, 0.14)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(px, py, pr * 1.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        const body = ctx.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.1, px, py, pr);
+        body.addColorStop(0, planet.color);
+        body.addColorStop(1, 'rgba(8, 12, 26, 1)');
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(120, 190, 255, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (planet.ring) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(-0.35);
+          ctx.strokeStyle = 'rgba(150, 190, 255, 0.30)';
+          ctx.lineWidth = Math.max(2, pr * 0.12);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pr * 1.5, pr * 0.45, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+       }
       // Stars: drift down slowly + twinkle
       for (const star of stars) {
         star.y += star.speed;
