@@ -132,6 +132,7 @@ const BrickBreakerGame: React.FC = () => {
   }, [lives, lastRegen]);
 
   // BACK BUTTON - Go back properly from Level Select / Settings / all screens
+    const lastBackRef = useRef(0);
 useEffect(() => {
   const backListener = App.addListener('backButton', () => {
     // Close any open modal first
@@ -151,13 +152,24 @@ useEffect(() => {
       return;
     }
 
-    if (screenState === 'menu') {
-      // From menu (including Level Select) go to splash instead of closing
+        if (screenState === 'menu') {
+      const now = Date.now();
+      if (now - lastBackRef.current < 2000) {
+        App.exitApp();
+        return;
+      }
+      lastBackRef.current = now;
       setScreenState('splash');
       return;
-    }
+        }
 
-    // Default
+        // Default (splash): press back twice within 2 seconds to close the game
+    const now = Date.now();
+    if (now - lastBackRef.current < 2000) {
+      App.exitApp();
+      return;
+    }
+    lastBackRef.current = now;
     setScreenState('menu');
   });
 
