@@ -60,7 +60,7 @@ export const createBrickRow = (
       
       bricks.push({
         x: startX + col * (BRICK_WIDTH + BRICK_PADDING),
-        y: 95 + row * (BRICK_HEIGHT + BRICK_PADDING),
+        y: 30 + row * (BRICK_HEIGHT + BRICK_PADDING),
         width: BRICK_WIDTH,
         height: BRICK_HEIGHT,
         hits,
@@ -1123,7 +1123,7 @@ export const generatePatternBricks = (
 ): LevelBrickConfig[] => {
   const bricks: LevelBrickConfig[] = [];
   const startX = (GAME_WIDTH - 8 * (BRICK_WIDTH + BRICK_PADDING)) / 2;
-  const startY = 45;
+  const startY = 30;
 
   const availableColors: BrickColor[] = ['cyan', 'magenta', 'purple', 'yellow', 'green', 'orange', 'red', 'gold'];
   const levelColors: BrickColor[] = [];
