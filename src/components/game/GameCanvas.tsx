@@ -83,7 +83,16 @@ const updateAlienShips = (ships: any[], dt: number) => {
     let vx = ship.vx;
     if (x < 8) { x = 8; vx = Math.abs(vx); }
     if (x + ship.width > GAME_WIDTH - 8) { x = GAME_WIDTH - 8 - ship.width; vx = -Math.abs(vx); }
-    return { ...ship, x, vx, hitFlash: Math.max(0, (ship.hitFlash || 0) - dt * 2) };
+
+    // Vertical movement across the whole brick field
+    let y = (ship.y ?? 50) + (ship.vy || 0) * dt;
+    let vy = ship.vy || 0;
+    const TOP = 40;
+    const BOTTOM = 330;
+    if (y < TOP) { y = TOP; vy = Math.abs(vy); }
+    if (y > BOTTOM) { y = BOTTOM; vy = -Math.abs(vy); }
+
+    return { ...ship, x, y, vx, vy, hitFlash: Math.max(0, (ship.hitFlash || 0) - dt * 2) };
   });
 };
 
@@ -176,7 +185,8 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const [alienShipsRef, setAlienShips] = useRefState<any[]>([]);
     const [alienBulletsRef, setAlienBullets] = useRefState<any[]>([]);
     const planeSpawnedRef = useRef(false);
-    const alienSpawnedRef = useRef(false);
+        const alienWaveRef = useRef(0);
+    const alienNextWaveRef = useRef(0);
   const [ballSpeedRef, setBallSpeed] = useRefState(300);
   const [isFireballRef, setIsFireball] = useRefState(false);
   const [isShockRef, setIsShock] = useRefState(false);
@@ -324,6 +334,8 @@ useEffect(() => {
 setBricks(newBricks);
     planeSpawnedRef.current = false;
     alienSpawnedRef.current = false;
+        alienWaveRef.current = 0;
+    alienNextWaveRef.current = 0;
     // Monster level setup
     if (isMonsterLevel(gameState.level)) {
       const totalHp = newBricks.reduce((sum, b) => sum + b.maxHits, 0);
@@ -1932,32 +1944,52 @@ explosions.forEach(explosion => {
       particleCountRef.current = next.length;
       return next;
     });
-    // ---- Spawn ships on every 5th level ----
-    if (!levelCompletingRef.current && gameState.level % 5 === 0 && !alienSpawnedRef.current && gameTime > 2) {
-      alienSpawnedRef.current = true;
-      const count = Math.min(3, 1 + Math.floor(gameState.level / 25));
+        // ---- Alien ships: waves on every 5th level ----
+    const shipLevel = gameState.level % 5 === 0;
+    const baseWaveSize = Math.min(5, 1 + Math.floor((gameState.level - 1) / 50));
+
+    const spawnShipWave = (count: number) => {
       const speed = 45 + Math.min(gameState.level * 0.7, 95);
       setAlienShips(Array.from({ length: count }, (_, i) => ({
         id: generateId(),
-        x: 30 + i * 95,
-        y: 42 + i * 8,
+        x: 25 + (i % 4) * 92,
+        y: 50 + Math.floor(i / 4) * 70,
         width: 54,
         height: 26,
         hp: 2,
         maxHp: 2,
         vx: (i % 2 === 0 ? 1 : -1) * speed,
+        vy: (i % 3 === 0 ? 1 : -1) * speed * 0.5,
         speed,
         type: 'normal',
-                sprite: (i + gameState.level) % SHIP_SPRITES.length,
+        sprite: (i + gameState.level) % SHIP_SPRITES.length,
         color: '#7ef0ff',
         hitFlash: 0,
         lastShot: gameTime,
       })));
+    };
+
+    if (shipLevel && !levelCompletingRef.current) {
+      if (!alienSpawnedRef.current && gameTime > 2) {
+        alienSpawnedRef.current = true;
+        alienWaveRef.current = 1;
+        spawnShipWave(baseWaveSize);
+        alienNextWaveRef.current = gameTime + 4;
+      } else if (
+        alienSpawnedRef.current &&
+        alienShips.length === 0 &&
+        alienWaveRef.current < 4 &&
+        gameTime >= alienNextWaveRef.current
+      ) {
+        alienWaveRef.current += 1;
+        spawnShipWave(baseWaveSize + alienWaveRef.current - 1);
+        alienNextWaveRef.current = gameTime + 4;
+      }
     }
 
     // ---- Ships fire at the paddle every 30 seconds ----
     if (alienShips.length > 0 && !levelCompletingRef.current) {
-      const shooters = alienShips.filter((s: any) => s.hp > 0 && gameTime - (s.lastShot || 0) >= 30);
+      const shooters = alienShips.filter((s: any) => s.hp > 0 && gameTime - (s.lastShot || 0) >= 15);
       if (shooters.length > 0) {
         setAlienShips(prev => prev.map((s: any) =>
           shooters.some((x: any) => x.id === s.id) ? { ...s, lastShot: gameTime } : s
@@ -2795,6 +2827,15 @@ explosions.forEach(explosion => {
           ctx.shadowBlur = 12;
         }
         ctx.drawImage(img, dx, dy, dw, dh);
+                // status light: white when healthy, blinking red after the first hit
+        const lit = ship.hp === 1 ? Math.floor(gameTime * 8) % 2 === 0 : true;
+        ctx.beginPath();
+        ctx.arc(dx + dw / 2, dy + dh * 0.42, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = ship.hp === 1 ? (lit ? '#ff2222' : '#551111') : 'rgba(255,255,255,0.95)';
+        ctx.shadowColor = ship.hp === 1 ? '#ff2222' : '#ffffff';
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.shadowBlur = 0;
         ctx.restore();
       }
     }
