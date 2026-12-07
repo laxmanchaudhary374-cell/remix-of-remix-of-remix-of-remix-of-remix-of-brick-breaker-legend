@@ -185,6 +185,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const [alienShipsRef, setAlienShips] = useRefState<any[]>([]);
     const [alienBulletsRef, setAlienBullets] = useRefState<any[]>([]);
     const planeSpawnedRef = useRef(false);
+      const alienSpawnedRef = useRef(false);
         const alienWaveRef = useRef(0);
     const alienNextWaveRef = useRef(0);
   const [ballSpeedRef, setBallSpeed] = useRefState(300);
