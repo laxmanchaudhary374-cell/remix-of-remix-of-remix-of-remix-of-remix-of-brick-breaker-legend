@@ -499,12 +499,13 @@ startMonsterMusic(): void {
     }
   }
   
-    playButtonClick(): void {
+      playButtonClick(): void {
     if (!this.audioContext || this._masterVolume === 0) return;
     this.playSynth(880, 0.06, 'sine', true);
     this.playSynth(1320, 0.05, 'triangle', true, 12);
     setTimeout(() => this.playSynth(660, 0.05, 'sine', true), 30);
-      
+  }
+
   playCageHit(): void {
     if (!this.audioContext || this._masterVolume === 0) return;
     // metallic clank
@@ -519,7 +520,6 @@ startMonsterMusic(): void {
     notes.forEach((f, i) => setTimeout(() => this.playSynth(f, 0.14, 'sine', true), i * 90));
     setTimeout(() => this.playSynth(1318, 0.25, 'triangle', true), 380);
   }
-    }
 }
 
 export const audioManager = new AudioManager();
