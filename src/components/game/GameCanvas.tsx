@@ -54,6 +54,26 @@ const impactVibrate = (ballRadius: number) => {
 import { drawPowerUp } from '@/utils/powerUpRenderer';
 import { audioManager } from '@/utils/audioManager';
 import spaceBackground from '@/assets/space-background.jpg';
+import shipRed from '@/assets/ship_red.png';
+import shipGreen from '@/assets/ship_green.png';
+import shipBlue from '@/assets/ship_blue.png';
+import shipPurple from '@/assets/ship_purple.png';
+import shipGold from '@/assets/ship_gold.png';
+import shipOrange from '@/assets/ship_orange.png';
+import shipCyan from '@/assets/ship_cyan.png';
+import shipDark from '@/assets/ship_dark.png';
+import shipBlackGold from '@/assets/ship_blackgold.png';
+import shipSilver from '@/assets/ship_silver.png';
+
+const SHIP_SPRITES = [
+  shipRed, shipGreen, shipBlue, shipPurple, shipGold,
+  shipOrange, shipCyan, shipDark, shipBlackGold, shipSilver,
+];
+const shipImages = SHIP_SPRITES.map((src) => {
+  const img = new Image();
+  img.src = src;
+  return img;
+});
 import { getWorldBg, getWorldBgImage } from '@/utils/worldBackgrounds';
 
 // ---- Alien ship system ----
@@ -1928,6 +1948,7 @@ explosions.forEach(explosion => {
         vx: (i % 2 === 0 ? 1 : -1) * speed,
         speed,
         type: 'normal',
+                sprite: (i + gameState.level) % SHIP_SPRITES.length,
         color: '#7ef0ff',
         hitFlash: 0,
         lastShot: gameTime,
@@ -2755,35 +2776,27 @@ explosions.forEach(explosion => {
     });
 
     // Draw paddle with premium 3D rendering
-        // ---- Draw alien ships ----
+            // ---- Draw alien ships ----
     for (const ship of alienShips) {
       if (ship.hp <= 0 && (ship.hitFlash || 0) <= 0) continue;
-      const blinking = ship.hp === 1 && Math.floor(gameTime * 6) % 2 === 0;
-      const sx = ship.x;
-      const sy = ship.y;
-      ctx.save();
-      ctx.fillStyle = blinking ? '#ff3344' : ship.color;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy + ship.height * 0.5);
-      ctx.lineTo(sx + ship.width * 0.25, sy);
-      ctx.lineTo(sx + ship.width * 0.75, sy);
-      ctx.lineTo(sx + ship.width, sy + ship.height * 0.5);
-      ctx.lineTo(sx + ship.width * 0.75, sy + ship.height);
-      ctx.lineTo(sx + ship.width * 0.25, sy + ship.height);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = ship.hp === 1 ? '#ff5566' : 'rgba(150,240,255,0.9)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.beginPath();
-      ctx.arc(sx + ship.width / 2, sy + ship.height * 0.45, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(120,220,255,0.5)';
-      ctx.beginPath();
-      ctx.ellipse(sx + ship.width / 2, sy + ship.height + 3, ship.width * 0.3, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      const img = shipImages[(ship.sprite ?? 0) % shipImages.length];
+      const dh = 36;
+      const dw = img && img.naturalWidth ? dh * (img.naturalWidth / img.naturalHeight) : 60;
+      const dx = ship.x + ship.width / 2 - dw / 2;
+      const dy = ship.y + ship.height / 2 - dh / 2;
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.save();
+        if (ship.hp === 1) {
+          ctx.globalAlpha = Math.floor(gameTime * 6) % 2 === 0 ? 0.55 : 1;
+          ctx.shadowColor = '#ff2233';
+          ctx.shadowBlur = 20;
+        } else {
+          ctx.shadowColor = 'rgba(120,220,255,0.55)';
+          ctx.shadowBlur = 12;
+        }
+        ctx.drawImage(img, dx, dy, dw, dh);
+        ctx.restore();
+      }
     }
 
     // ---- Draw alien bullets ----
