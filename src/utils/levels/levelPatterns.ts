@@ -1123,7 +1123,7 @@ export const generatePatternBricks = (
 ): LevelBrickConfig[] => {
   const bricks: LevelBrickConfig[] = [];
   const startX = (GAME_WIDTH - 8 * (BRICK_WIDTH + BRICK_PADDING)) / 2;
-  const startY = 95;
+  const startY = 45;
 
   const availableColors: BrickColor[] = ['cyan', 'magenta', 'purple', 'yellow', 'green', 'orange', 'red', 'gold'];
   const levelColors: BrickColor[] = [];
@@ -1153,7 +1153,7 @@ export const generateComplexPatternBricks = (
 ): LevelBrickConfig[] => {
   const bricks: LevelBrickConfig[] = [];
   const startX = (GAME_WIDTH - 8 * (BRICK_WIDTH + BRICK_PADDING)) / 2;
-  const startY = 95;
+  const startY = 45;
 
   const availableColors: BrickColor[] = ['cyan', 'magenta', 'purple', 'yellow', 'green', 'orange', 'red', 'gold'];
   const levelColors: BrickColor[] = [];
