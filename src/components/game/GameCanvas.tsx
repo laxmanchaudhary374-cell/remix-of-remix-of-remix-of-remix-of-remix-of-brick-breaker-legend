@@ -79,20 +79,28 @@ import { getWorldBg, getWorldBgImage } from '@/utils/worldBackgrounds';
 // ---- Alien ship system ----
 const updateAlienShips = (ships: any[], dt: number) => {
   return ships.map(ship => {
-    let x = ship.x + ship.vx * dt;
-    let vx = ship.vx;
+    let vx = ship.vx || 0;
+    let vy = ship.vy || 0;
+
+    // Wander: pick a new random direction every 1-2.8 seconds
+    let turnTimer = (ship.turnTimer ?? 0) - dt;
+    if (turnTimer <= 0) {
+      turnTimer = 1.0 + Math.random() * 1.8;
+      const ang = Math.random() * Math.PI * 2;
+      const sp = ship.speed || 60;
+      vx = Math.cos(ang) * sp;
+      vy = Math.sin(ang) * sp * 0.75;
+    }
+
+    let x = ship.x + vx * dt;
+    let y = (ship.y ?? 50) + vy * dt;
+
     if (x < 8) { x = 8; vx = Math.abs(vx); }
     if (x + ship.width > GAME_WIDTH - 8) { x = GAME_WIDTH - 8 - ship.width; vx = -Math.abs(vx); }
+    if (y < 45) { y = 45; vy = Math.abs(vy); }
+    if (y > 330) { y = 330; vy = -Math.abs(vy); }
 
-    // Vertical movement across the whole brick field
-    let y = (ship.y ?? 50) + (ship.vy || 0) * dt;
-    let vy = ship.vy || 0;
-    const TOP = 40;
-    const BOTTOM = 330;
-    if (y < TOP) { y = TOP; vy = Math.abs(vy); }
-    if (y > BOTTOM) { y = BOTTOM; vy = -Math.abs(vy); }
-
-    return { ...ship, x, y, vx, vy, hitFlash: Math.max(0, (ship.hitFlash || 0) - dt * 2) };
+    return { ...ship, x, y, vx, vy, turnTimer, hitFlash: Math.max(0, (ship.hitFlash || 0) - dt * 2) };
   });
 };
 
@@ -186,6 +194,8 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     const [alienBulletsRef, setAlienBullets] = useRefState<any[]>([]);
     const planeSpawnedRef = useRef(false);
       const alienSpawnedRef = useRef(false);
+        const alienNextShotRef = useRef(0);
+      const [cageRef, setCage] = useRefState<any | null>(null);
         const alienWaveRef = useRef(0);
     const alienNextWaveRef = useRef(0);
   const [ballSpeedRef, setBallSpeed] = useRefState(300);
@@ -293,7 +303,7 @@ useEffect(() => {
     const level = levels[levelIndex];
     
     // Keep bottom area free for paddle
-    const BRICK_FREE_TOP = GAME_HEIGHT * 0.65;
+        const BRICK_FREE_TOP = GAME_HEIGHT * 0.72;
         const newBricks: Brick[] = applyRowColors(
       level.bricks.filter(brick => (brick.y + brick.height) <= BRICK_FREE_TOP)
     )
@@ -333,6 +343,12 @@ useEffect(() => {
     }
     bricksRef.current = newBricks;
 setBricks(newBricks);
+        // Cage levels: 7, 12, 17, 22 ... (every 5th level + 2)
+    if (gameState.level % 5 === 2) {
+      setCage({ x: GAME_WIDTH / 2 - 22, y: 175, size: 44, hp: 10, maxHp: 10, freed: false, freedAt: 0 });
+    } else {
+      setCage(null);
+    }
     planeSpawnedRef.current = false;
     alienSpawnedRef.current = false;
         alienWaveRef.current = 0;
@@ -803,6 +819,7 @@ gameTimeRef.current = nextGameTime;
     const monsterFires = monsterFiresRef.current;
     const monsterHp = monsterHpRef.current;
     const alienShips = alienShipsRef.current;
+        const cage = cageRef.current;
     const alienBullets = alienBulletsRef.current;
     const ballSpeed = ballSpeedRef.current;
     const isFireball = isFireballRef.current;
@@ -1945,22 +1962,48 @@ explosions.forEach(explosion => {
       particleCountRef.current = next.length;
       return next;
     });
-        // ---- Alien ships: waves on every 5th level ----
+            // ---- Cage: free the child ----
+    if (cage && !cage.freed) {
+      for (const ball of balls) {
+        if (
+          ball.position.x + ball.radius > cage.x &&
+          ball.position.x - ball.radius < cage.x + cage.size &&
+          ball.position.y + ball.radius > cage.y &&
+          ball.position.y - ball.radius < cage.y + cage.size
+        ) {
+          const hp = cage.hp - 1;
+          createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#ffcc33', 4);
+          if (hp <= 0) {
+            setCage({ ...cage, hp: 0, freed: true, freedAt: gameTime });
+            createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#66ff88', 22);
+            setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
+            audioManager.playPowerUp();
+          } else {
+            setCage({ ...cage, hp });
+            audioManager.playBrickHit();
+          }
+          break;
+        }
+      }
+    }
+
+    // ---- Alien ships: waves that grow with the level ----
     const shipLevel = gameState.level % 5 === 0;
-    const baseWaveSize = Math.min(5, 1 + Math.floor((gameState.level - 1) / 50));
+    const maxWaves = Math.min(5, 1 + Math.floor((gameState.level - 1) / 50));
 
     const spawnShipWave = (count: number) => {
       const speed = 45 + Math.min(gameState.level * 0.7, 95);
       setAlienShips(Array.from({ length: count }, (_, i) => ({
         id: generateId(),
         x: 25 + (i % 4) * 92,
-        y: 50 + Math.floor(i / 4) * 70,
+        y: 55 + Math.floor(i / 4) * 70,
         width: 54,
         height: 26,
-        hp: 2,
-        maxHp: 2,
-        vx: (i % 2 === 0 ? 1 : -1) * speed,
-        vy: (i % 3 === 0 ? 1 : -1) * speed * 0.5,
+        hp: 3,
+        maxHp: 3,
+        vx: (Math.random() - 0.5) * speed * 2,
+        vy: (Math.random() - 0.5) * speed,
+        turnTimer: 0,
         speed,
         type: 'normal',
         sprite: (i + gameState.level) % SHIP_SPRITES.length,
@@ -1974,35 +2017,37 @@ explosions.forEach(explosion => {
       if (!alienSpawnedRef.current && gameTime > 2) {
         alienSpawnedRef.current = true;
         alienWaveRef.current = 1;
-        spawnShipWave(baseWaveSize);
+        spawnShipWave(1);
         alienNextWaveRef.current = gameTime + 4;
       } else if (
         alienSpawnedRef.current &&
         alienShips.length === 0 &&
-        alienWaveRef.current < 4 &&
+        alienWaveRef.current < maxWaves &&
         gameTime >= alienNextWaveRef.current
       ) {
         alienWaveRef.current += 1;
-        spawnShipWave(baseWaveSize + alienWaveRef.current - 1);
+        spawnShipWave(alienWaveRef.current);
         alienNextWaveRef.current = gameTime + 4;
       }
     }
 
-    // ---- Ships fire at the paddle every 30 seconds ----
-    if (alienShips.length > 0 && !levelCompletingRef.current) {
-      const shooters = alienShips.filter((s: any) => s.hp > 0 && gameTime - (s.lastShot || 0) >= 15);
-      if (shooters.length > 0) {
-        setAlienShips(prev => prev.map((s: any) =>
-          shooters.some((x: any) => x.id === s.id) ? { ...s, lastShot: gameTime } : s
-        ));
-        setAlienBullets(prev => [...prev, ...shooters.map((s: any) => ({
+    // ---- Ships fire every 15s, one ship every 3s ----
+    if (alienShips.length > 0 && !levelCompletingRef.current && gameTime >= alienNextShotRef.current) {
+      const ready = alienShips
+        .filter((s: any) => s.hp > 0 && gameTime - (s.lastShot || 0) >= 15)
+        .sort((a: any, b: any) => (a.lastShot || 0) - (b.lastShot || 0));
+      const shooter = ready[0];
+      if (shooter) {
+        alienNextShotRef.current = gameTime + 3;
+        setAlienShips(prev => prev.map((s: any) => (s.id === shooter.id ? { ...s, lastShot: gameTime } : s)));
+        setAlienBullets(prev => [...prev, {
           id: generateId(),
-          x: s.x + s.width / 2 - 3,
-          y: s.y + s.height,
+          x: shooter.x + shooter.width / 2 - 3,
+          y: shooter.y + shooter.height,
           width: 6,
           height: 14,
           speed: 170,
-        }))]);
+        }]);
       }
     }
     // Update alien ships
@@ -2133,6 +2178,7 @@ explosions.forEach(explosion => {
     const levelCoins = levelCoinsRef.current;
     const plane = planeRef.current;
     const alienShips = alienShipsRef.current;
+        const cage = cageRef.current;
     const alienBullets = alienBulletsRef.current;
     const isFireball = isFireballRef.current;
     const isBigBall = isBigBallRef.current;
@@ -2809,7 +2855,7 @@ explosions.forEach(explosion => {
     });
 
     // Draw paddle with premium 3D rendering
-            // ---- Draw alien ships ----
+                // ---- Draw alien ships ----
     for (const ship of alienShips) {
       if (ship.hp <= 0 && (ship.hitFlash || 0) <= 0) continue;
       const img = shipImages[(ship.sprite ?? 0) % shipImages.length];
@@ -2820,23 +2866,72 @@ explosions.forEach(explosion => {
       if (img && img.complete && img.naturalWidth > 0) {
         ctx.save();
         if (ship.hp === 1) {
-          ctx.globalAlpha = Math.floor(gameTime * 6) % 2 === 0 ? 0.55 : 1;
+          ctx.globalAlpha = Math.floor(gameTime * 8) % 2 === 0 ? 0.45 : 1;
           ctx.shadowColor = '#ff2233';
-          ctx.shadowBlur = 20;
+          ctx.shadowBlur = 22;
         } else {
           ctx.shadowColor = 'rgba(120,220,255,0.55)';
           ctx.shadowBlur = 12;
         }
         ctx.drawImage(img, dx, dy, dw, dh);
-                // status light: white when healthy, blinking red after the first hit
-        const lit = ship.hp === 1 ? Math.floor(gameTime * 8) % 2 === 0 : true;
+
+        // light: white (3 hp) → red (2 hp) → blinking red (1 hp)
+        const lit = Math.floor(gameTime * 8) % 2 === 0;
         ctx.beginPath();
         ctx.arc(dx + dw / 2, dy + dh * 0.42, 3.2, 0, Math.PI * 2);
-        ctx.fillStyle = ship.hp === 1 ? (lit ? '#ff2222' : '#551111') : 'rgba(255,255,255,0.95)';
-        ctx.shadowColor = ship.hp === 1 ? '#ff2222' : '#ffffff';
+        if (ship.hp >= 3) ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        else if (ship.hp === 2) ctx.fillStyle = '#ff2222';
+        else ctx.fillStyle = lit ? '#ff2222' : '#551111';
+        ctx.shadowColor = ship.hp >= 3 ? '#ffffff' : '#ff2222';
         ctx.shadowBlur = 10;
         ctx.fill();
         ctx.shadowBlur = 0;
+        ctx.restore();
+      }
+    }
+
+    // ---- Draw cage with child ----
+    if (cage) {
+      const cx = cage.x;
+      const cy = cage.y;
+      const cs = cage.size;
+      if (!cage.freed) {
+        ctx.save();
+        ctx.fillStyle = '#8bf08b';
+        ctx.beginPath();
+        ctx.arc(cx + cs / 2, cy + cs * 0.58, cs * 0.17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0a2a12';
+        ctx.beginPath();
+        ctx.arc(cx + cs * 0.44, cy + cs * 0.55, 1.7, 0, Math.PI * 2);
+        ctx.arc(cx + cs * 0.56, cy + cs * 0.55, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = cage.hp <= 3 ? '#ff5533' : '#cfdbe6';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx, cy, cs, cs);
+        for (let i = 1; i < 4; i++) {
+          ctx.beginPath();
+          ctx.moveTo(cx + (cs / 4) * i, cy);
+          ctx.lineTo(cx + (cs / 4) * i, cy + cs);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#ffcc33';
+        for (let i = 0; i < cage.hp; i++) {
+          ctx.fillRect(cx + 2 + i * 4, cy + cs + 3, 3, 3);
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Help me!', cx + cs / 2, cy - 8);
+        ctx.textAlign = 'start';
+        ctx.restore();
+      } else if (gameTime - (cage.freedAt || 0) < 1.5) {
+        ctx.save();
+        ctx.fillStyle = '#66ff88';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('CHILD SAVED!', cx + cs / 2, cy - 10);
+        ctx.textAlign = 'start';
         ctx.restore();
       }
     }
