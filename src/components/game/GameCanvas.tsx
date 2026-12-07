@@ -64,7 +64,7 @@ import shipCyan from '@/assets/ship_cyan.png';
 import shipDark from '@/assets/ship_dark.png';
 import shipBlackGold from '@/assets/ship_blackgold.png';
 import shipSilver from '@/assets/ship_silver.png';
-
+import cageMonkey from '@/assets/cage_monkey.png';
 const SHIP_SPRITES = [
   shipRed, shipGreen, shipBlue, shipPurple, shipGold,
   shipOrange, shipCyan, shipDark, shipBlackGold, shipSilver,
@@ -74,6 +74,8 @@ const shipImages = SHIP_SPRITES.map((src) => {
   img.src = src;
   return img;
 });
+const cageImage = new Image();
+cageImage.src = cageMonkey;
 import { getWorldBg, getWorldBgImage } from '@/utils/worldBackgrounds';
 
 // ---- Alien ship system ----
@@ -303,7 +305,7 @@ useEffect(() => {
     const level = levels[levelIndex];
     
     // Keep bottom area free for paddle
-        const BRICK_FREE_TOP = GAME_HEIGHT * 0.72;
+        const BRICK_FREE_TOP = GAME_HEIGHT * 0.65;
         const newBricks: Brick[] = applyRowColors(
       level.bricks.filter(brick => (brick.y + brick.height) <= BRICK_FREE_TOP)
     )
@@ -345,7 +347,7 @@ useEffect(() => {
 setBricks(newBricks);
         // Cage levels: 7, 12, 17, 22 ... (every 5th level + 2)
     if (gameState.level % 5 === 2) {
-      setCage({ x: GAME_WIDTH / 2 - 22, y: 175, size: 44, hp: 10, maxHp: 10, freed: false, freedAt: 0 });
+            setCage({ x: GAME_WIDTH / 2 - 25, y: 165, size: 50, hp: 10, maxHp: 10, freed: false, freedAt: 0 });
     } else {
       setCage(null);
     }
@@ -2890,39 +2892,30 @@ explosions.forEach(explosion => {
       }
     }
 
-    // ---- Draw cage with child ----
+      // ---- Draw cage with monkey ----
     if (cage) {
       const cx = cage.x;
       const cy = cage.y;
       const cs = cage.size;
       if (!cage.freed) {
         ctx.save();
-        ctx.fillStyle = '#8bf08b';
-        ctx.beginPath();
-        ctx.arc(cx + cs / 2, cy + cs * 0.58, cs * 0.17, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#0a2a12';
-        ctx.beginPath();
-        ctx.arc(cx + cs * 0.44, cy + cs * 0.55, 1.7, 0, Math.PI * 2);
-        ctx.arc(cx + cs * 0.56, cy + cs * 0.55, 1.7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = cage.hp <= 3 ? '#ff5533' : '#cfdbe6';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(cx, cy, cs, cs);
-        for (let i = 1; i < 4; i++) {
-          ctx.beginPath();
-          ctx.moveTo(cx + (cs / 4) * i, cy);
-          ctx.lineTo(cx + (cs / 4) * i, cy + cs);
-          ctx.stroke();
+        const ch = cs * 1.3;
+        if (cageImage.complete && cageImage.naturalWidth > 0) {
+          const shake = cage.hp <= 3 ? Math.sin(gameTime * 40) * 1.5 : 0;
+          ctx.drawImage(cageImage, cx + shake, cy - (ch - cs) * 0.5, cs, ch);
+        } else {
+          ctx.strokeStyle = '#cfdbe6';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(cx, cy, cs, cs);
         }
         ctx.fillStyle = '#ffcc33';
         for (let i = 0; i < cage.hp; i++) {
-          ctx.fillRect(cx + 2 + i * 4, cy + cs + 3, 3, 3);
+          ctx.fillRect(cx + 2 + i * 4, cy + cs + 4, 3, 3);
         }
         ctx.fillStyle = 'rgba(255,255,255,0.95)';
         ctx.font = 'bold 11px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Help me!', cx + cs / 2, cy - 8);
+        ctx.fillText('Help me!', cx + cs / 2, cy - 12);
         ctx.textAlign = 'start';
         ctx.restore();
       } else if (gameTime - (cage.freedAt || 0) < 1.5) {
@@ -2930,7 +2923,7 @@ explosions.forEach(explosion => {
         ctx.fillStyle = '#66ff88';
         ctx.font = 'bold 13px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('CHILD SAVED!', cx + cs / 2, cy - 10);
+        ctx.fillText('MONKEY SAVED!', cx + cs / 2, cy - 12);
         ctx.textAlign = 'start';
         ctx.restore();
       }
