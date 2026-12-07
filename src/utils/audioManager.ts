@@ -504,6 +504,21 @@ startMonsterMusic(): void {
     this.playSynth(880, 0.06, 'sine', true);
     this.playSynth(1320, 0.05, 'triangle', true, 12);
     setTimeout(() => this.playSynth(660, 0.05, 'sine', true), 30);
+      
+  playCageHit(): void {
+    if (!this.audioContext || this._masterVolume === 0) return;
+    // metallic clank
+    this.playSynth(2400, 0.05, 'square', true);
+    this.playSynth(1600, 0.08, 'triangle', true, -30);
+    setTimeout(() => this.playSynth(900, 0.1, 'sawtooth', true), 20);
+  }
+
+  playMonkeyHappy(): void {
+    if (!this.audioContext || this._masterVolume === 0) return;
+    const notes = [523, 659, 784, 1046];
+    notes.forEach((f, i) => setTimeout(() => this.playSynth(f, 0.14, 'sine', true), i * 90));
+    setTimeout(() => this.playSynth(1318, 0.25, 'triangle', true), 380);
+  }
     }
 }
 
