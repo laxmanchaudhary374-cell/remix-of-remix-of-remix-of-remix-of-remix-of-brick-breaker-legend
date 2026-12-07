@@ -1494,6 +1494,22 @@ paddleRef.current = {
 if (!levelCompletingRef.current) {
 setLasers(prevLasers => {
   return prevLasers.filter(laser => {
+          if (cage && !cage.freed &&
+          laser.x >= cage.x && laser.x <= cage.x + cage.size &&
+          laser.y >= cage.y && laser.y <= cage.y + cage.size) {
+        const hp = cage.hp - 1;
+        createParticles(laser.x, laser.y, '#ffcc33', 4);
+        if (hp <= 0) {
+          setCage({ ...cage, hp: 0, freed: true, freedAt: gameTime });
+          createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#66ff88', 24);
+          setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
+          audioManager.playMonkeyHappy();
+        } else {
+          setCage({ ...cage, hp });
+          audioManager.playCageHit();
+        }
+        return false;
+          }
     for (const brick of bricks) {
       if (!brick.destroyed && checkLaserBrickCollision(laser, brick)) {
             setBricks(prev => {
@@ -1964,7 +1980,7 @@ explosions.forEach(explosion => {
       particleCountRef.current = next.length;
       return next;
     });
-            // ---- Cage: free the child ----
+                // ---- Cage: free the monkey ----
     if (cage && !cage.freed) {
       for (const ball of balls) {
         if (
@@ -1973,16 +1989,18 @@ explosions.forEach(explosion => {
           ball.position.y + ball.radius > cage.y &&
           ball.position.y - ball.radius < cage.y + cage.size
         ) {
-          const hp = cage.hp - 1;
-          createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#ffcc33', 4);
+          // fireball does double damage — breaks the cage in 5 hits instead of 10
+          const damage = isFireball ? 2 : 1;
+          const hp = cage.hp - damage;
+          createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#ffcc33', 5);
           if (hp <= 0) {
             setCage({ ...cage, hp: 0, freed: true, freedAt: gameTime });
-            createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#66ff88', 22);
+            createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#66ff88', 24);
             setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
-            audioManager.playPowerUp();
+            audioManager.playMonkeyHappy();
           } else {
             setCage({ ...cage, hp });
-            audioManager.playBrickHit();
+            audioManager.playCageHit();
           }
           break;
         }
@@ -2912,11 +2930,13 @@ explosions.forEach(explosion => {
         for (let i = 0; i < cage.hp; i++) {
           ctx.fillRect(cx + 2 + i * 4, cy + cs + 4, 3, 3);
         }
-        ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Help me!', cx + cs / 2, cy - 12);
-        ctx.textAlign = 'start';
+                if (gameTime < 4) {
+          ctx.fillStyle = 'rgba(255,255,255,0.95)';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Help me!', cx + cs / 2, cy - 12);
+          ctx.textAlign = 'start';
+                }
         ctx.restore();
       } else if (gameTime - (cage.freedAt || 0) < 1.5) {
         ctx.save();
