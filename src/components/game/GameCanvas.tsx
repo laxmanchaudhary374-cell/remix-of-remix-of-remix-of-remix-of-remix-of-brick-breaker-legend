@@ -207,6 +207,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     const planeSpawnedRef = useRef(false);
       const alienSpawnedRef = useRef(false);
         const alienNextShotRef = useRef(0);
+          const lastBulletHitRef = useRef(0);
       const [cageRef, setCage] = useRefState<any | null>(null);
         const alienWaveRef = useRef(0);
     const alienNextWaveRef = useRef(0);
@@ -2008,7 +2009,7 @@ explosions.forEach(explosion => {
       return next;
     });
                 // ---- Cage: free the monkey ----
-    if (cage && !cage.freed) {
+      if (cage && !cage.freed) {
       for (const ball of balls) {
         if (
           ball.position.x + ball.radius > cage.x &&
@@ -2016,8 +2017,10 @@ explosions.forEach(explosion => {
           ball.position.y + ball.radius > cage.y &&
           ball.position.y - ball.radius < cage.y + cage.size
         ) {
-          // fireball does double damage — breaks the cage in 5 hits instead of 10
-                    const damage = isFireball ? 2 : 1;
+          // only one hit every 0.3s — otherwise the same ball drains it in a few frames
+          if (cage.lastHit && gameTime - cage.lastHit < 0.3) break;
+
+          const damage = isFireball ? 2 : 1;
           const hp = cage.hp - damage;
           createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#ffcc33', 5);
 
@@ -2025,11 +2028,11 @@ explosions.forEach(explosion => {
           setBalls(prev => prev.map(b => b.id === ball.id ? {
             ...b,
             velocity: { dx: -b.velocity.dx, dy: -b.velocity.dy },
-            position: { x: b.position.x, y: b.position.y + (b.velocity.dy > 0 ? -14 : 14) },
+            position: { x: b.position.x, y: b.position.y + (b.velocity.dy > 0 ? -16 : 16) },
           } : b));
 
           if (hp <= 0) {
-            setCage({ ...cage, hp: 0, freed: true, freedAt: gameTime });
+            setCage({ ...cage, hp: 0, freed: true, freedAt: gameTime, lastHit: gameTime });
             createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#66ff88', 24);
             setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
             audioManager.playMonkeyHappy();
@@ -2038,12 +2041,13 @@ explosions.forEach(explosion => {
               setTimeout(() => onLevelComplete(), 500);
             }
           } else {
-            setCage({ ...cage, hp });
+            setCage({ ...cage, hp, lastHit: gameTime });
             audioManager.playCageHit();
           }
+          break;
+        }
       }
-    }
-    }
+      }
 
     // ---- Alien ships: waves that grow with the level ----
     const shipLevel = gameState.level % 5 === 0;
@@ -2102,9 +2106,9 @@ explosions.forEach(explosion => {
                 const bx = shooter.x + shooter.width / 2;
         const by = shooter.y + shooter.height;
                 setAlienBullets(prev => [...prev,
-          { id: generateId(), x: bx - 14, y: by, width: 8, height: 8, speed: 190, vx: 0 },
-          { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 190, vx: 0 },
-          { id: generateId(), x: bx + 6, y: by, width: 8, height: 8, speed: 190, vx: 0 },
+                    { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 190, vx: 0 },
+          { id: generateId(), x: bx - 4, y: by - 16, width: 8, height: 8, speed: 190, vx: 0 },
+          { id: generateId(), x: bx - 4, y: by - 32, width: 8, height: 8, speed: 190, vx: 0 },
         ]);
       }
     }
@@ -2201,6 +2205,8 @@ explosions.forEach(explosion => {
               return false;
             }
             // Lose a life
+                        if (gameTime - (lastBulletHitRef.current || 0) < 1.2) return false;
+            lastBulletHitRef.current = gameTime;
             createParticles(bullet.x, bullet.y, '#ff4444', 8);
             triggerScreenShake(6);
             setGameState(prev => {
