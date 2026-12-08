@@ -2042,6 +2042,7 @@ explosions.forEach(explosion => {
           }
       }
     }
+    }
 
     // ---- Alien ships: waves that grow with the level ----
     const shipLevel = gameState.level % 5 === 0;
