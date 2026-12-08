@@ -64,6 +64,7 @@ import shipCyan from '@/assets/ship_cyan.png';
 import shipDark from '@/assets/ship_dark.png';
 import shipBlackGold from '@/assets/ship_blackgold.png';
 import shipSilver from '@/assets/ship_silver.png';
+import cageMonkey from '@/assets/cage_monkey.png';
 import cageDog from '@/assets/cage_dog.png';
 import cagePanda from '@/assets/cage_panda.png';
 import cageRabbit from '@/assets/cage_rabbit.png';
