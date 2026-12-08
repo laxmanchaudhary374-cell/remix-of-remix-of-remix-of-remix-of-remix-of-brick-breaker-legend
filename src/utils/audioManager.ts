@@ -520,6 +520,14 @@ startMonsterMusic(): void {
     notes.forEach((f, i) => setTimeout(() => this.playSynth(f, 0.14, 'sine', true), i * 90));
     setTimeout(() => this.playSynth(1318, 0.25, 'triangle', true), 380);
   }
+  
+  playShipArrive(): void {
+    if (!this.audioContext || this._masterVolume === 0) return;
+    this.playSynth(110, 0.5, 'sawtooth', true);
+    this.playSynth(220, 0.4, 'sine', true, 15);
+    setTimeout(() => this.playSynth(330, 0.35, 'triangle', true), 120);
+    setTimeout(() => this.playSynth(440, 0.3, 'sawtooth', true), 240);
+  }
 }
 
 export const audioManager = new AudioManager();
