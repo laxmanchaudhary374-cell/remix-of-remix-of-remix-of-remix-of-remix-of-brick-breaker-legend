@@ -1517,6 +1517,10 @@ setLasers(prevLasers => {
           createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#66ff88', 24);
           setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
           audioManager.playMonkeyHappy();
+                    if (bricksRef.current.every(b => b.destroyed)) {
+            levelCompletingRef.current = true;
+            setTimeout(() => onLevelComplete(), 500);
+                    }
         } else {
           setCage({ ...cage, hp });
           audioManager.playCageHit();
@@ -2011,6 +2015,10 @@ explosions.forEach(explosion => {
             createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#66ff88', 24);
             setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
             audioManager.playMonkeyHappy();
+                        if (bricksRef.current.every(b => b.destroyed)) {
+              levelCompletingRef.current = true;
+              setTimeout(() => onLevelComplete(), 500);
+                        }
           } else {
             setCage({ ...cage, hp });
             audioManager.playCageHit();
@@ -2044,6 +2052,7 @@ explosions.forEach(explosion => {
         hitFlash: 0,
         lastShot: gameTime,
       })));
+            audioManager.playShipArrive();
     };
 
     if (shipLevel && !levelCompletingRef.current) {
