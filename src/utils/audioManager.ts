@@ -525,7 +525,7 @@ startMonsterMusic(): void {
     if (!this.audioContext || !this.sfxGain || this._masterVolume === 0) return;
     const ctx = this.audioContext;
     const now = ctx.currentTime;
-    const dur = 1.5;
+    const dur = 2.0;
 
     // 1. engine roar — descending saw sweep
     const osc = ctx.createOscillator();
