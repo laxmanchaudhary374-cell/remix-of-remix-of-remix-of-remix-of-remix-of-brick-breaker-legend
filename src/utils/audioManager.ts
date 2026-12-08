@@ -521,13 +521,54 @@ startMonsterMusic(): void {
     setTimeout(() => this.playSynth(1318, 0.25, 'triangle', true), 380);
   }
   
-  playShipArrive(): void {
-    if (!this.audioContext || this._masterVolume === 0) return;
-    this.playSynth(110, 0.5, 'sawtooth', true);
-    this.playSynth(220, 0.4, 'sine', true, 15);
-    setTimeout(() => this.playSynth(330, 0.35, 'triangle', true), 120);
-    setTimeout(() => this.playSynth(440, 0.3, 'sawtooth', true), 240);
-  }
+    playShipArrive(): void {
+    if (!this.audioContext || !this.sfxGain || this._masterVolume === 0) return;
+    const ctx = this.audioContext;
+    const now = ctx.currentTime;
+    const dur = 1.5;
+
+    // 1. engine roar — descending saw sweep
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(950, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + dur);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.15);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(gain); gain.connect(this.sfxGain);
+    osc.start(now); osc.stop(now + dur);
+
+    // 2. low rumble
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'square';
+    osc2.frequency.setValueAtTime(75, now);
+    osc2.frequency.exponentialRampToValueAtTime(42, now + dur);
+    gain2.gain.setValueAtTime(0.0001, now);
+    gain2.gain.exponentialRampToValueAtTime(0.16, now + 0.2);
+    gain2.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc2.connect(gain2); gain2.connect(this.sfxGain);
+    osc2.start(now); osc2.stop(now + dur);
+
+    // 3. jet pass — filtered noise whoosh
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2000, now);
+    filter.frequency.exponentialRampToValueAtTime(280, now + dur);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.0001, now);
+    nGain.gain.exponentialRampToValueAtTime(0.2, now + 0.1);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    noise.connect(filter); filter.connect(nGain); nGain.connect(this.sfxGain);
+    noise.start(now); noise.stop(now + dur);
+    }
   
   playShipDestroy(): void {
     if (!this.audioContext || this._masterVolume === 0) return;
