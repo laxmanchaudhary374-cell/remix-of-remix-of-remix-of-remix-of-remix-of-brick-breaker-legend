@@ -528,6 +528,16 @@ startMonsterMusic(): void {
     setTimeout(() => this.playSynth(330, 0.35, 'triangle', true), 120);
     setTimeout(() => this.playSynth(440, 0.3, 'sawtooth', true), 240);
   }
+  
+  playShipDestroy(): void {
+    if (!this.audioContext || this._masterVolume === 0) return;
+    // explosion: low boom + noise burst + falling whistle
+    this.playSynth(80, 0.45, 'sawtooth', true);
+    this.playSynth(140, 0.35, 'square', true);
+    setTimeout(() => this.playSynth(60, 0.5, 'sine', true), 90);
+    setTimeout(() => this.playSynth(900, 0.3, 'triangle', true), 150);
+    setTimeout(() => this.playSynth(400, 0.35, 'sawtooth', true), 230);
+  }
 }
 
 export const audioManager = new AudioManager();
