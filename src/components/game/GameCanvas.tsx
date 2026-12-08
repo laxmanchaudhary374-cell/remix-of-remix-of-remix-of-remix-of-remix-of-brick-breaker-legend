@@ -345,9 +345,21 @@ useEffect(() => {
     }
     bricksRef.current = newBricks;
 setBricks(newBricks);
-        // Cage levels: 7, 12, 17, 22 ... (every 5th level + 2)
+            // Cage levels: 7, 12, 17, 22 ... (every 5th level + 2)
     if (gameState.level % 5 === 2) {
-            setCage({ x: GAME_WIDTH / 2 - 25, y: 165, size: 50, hp: 10, maxHp: 10, freed: false, freedAt: 0 });
+      const cageSize = 50;
+      const cageX = GAME_WIDTH / 2 - cageSize / 2;
+      const cageYs = [150, 200, 250];
+      const cageY = cageYs[Math.floor(Math.random() * cageYs.length)];
+
+      const cleared = newBricks.filter(b =>
+        !(b.x + b.width > cageX - 6 && b.x < cageX + cageSize + 6 &&
+          b.y + b.height > cageY - 14 && b.y < cageY + cageSize * 1.3 + 6)
+      );
+      bricksRef.current = cleared;
+      setBricks(cleared);
+
+      setCage({ x: cageX, y: cageY, size: cageSize, hp: 10, maxHp: 10, freed: false, freedAt: 0 });
     } else {
       setCage(null);
     }
@@ -533,7 +545,8 @@ lastHudSecondRef.current = -1;
     prevBrickCountRef.current = remainingBricks.length;
 
     // Level completes when all bricks are destroyed (alien ships are bonus, not required)
-    if (remainingBricks.length === 0 && hadBricks) {
+        const cageStillLocked = cageRef.current && !cageRef.current.freed;
+    if (remainingBricks.length === 0 && hadBricks && !cageStillLocked) {
       levelCompletingRef.current = true;
       setPaddle(prev => ({ ...prev, hasLaser: false }));
       setLasers([]);
@@ -2019,8 +2032,8 @@ explosions.forEach(explosion => {
         y: 55 + Math.floor(i / 4) * 70,
         width: 54,
         height: 26,
-        hp: 3,
-        maxHp: 3,
+        hp: 5,
+        maxHp: 5,
         vx: (Math.random() - 0.5) * speed * 2,
         vy: (Math.random() - 0.5) * speed,
         turnTimer: 0,
@@ -2060,14 +2073,13 @@ explosions.forEach(explosion => {
       if (shooter) {
         alienNextShotRef.current = gameTime + 3;
         setAlienShips(prev => prev.map((s: any) => (s.id === shooter.id ? { ...s, lastShot: gameTime } : s)));
-        setAlienBullets(prev => [...prev, {
-          id: generateId(),
-          x: shooter.x + shooter.width / 2 - 3,
-          y: shooter.y + shooter.height,
-          width: 6,
-          height: 14,
-          speed: 170,
-        }]);
+                const bx = shooter.x + shooter.width / 2;
+        const by = shooter.y + shooter.height;
+        setAlienBullets(prev => [...prev,
+          { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 190, vx: 0 },
+          { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 190, vx: -75 },
+          { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 190, vx: 75 },
+        ]);
       }
     }
     // Update alien ships
@@ -2082,7 +2094,12 @@ explosions.forEach(explosion => {
           for (const ball of balls) {
             if (checkBallShipCollision(ball.position.x, ball.position.y, ball.radius, ship)) {
               const newHp = ship.hp - (isFireball ? 3 : 1);
-              createParticles(ship.x + ship.width / 2, ship.y + ship.height / 2, ship.color, 8);
+                            // bounce the ball back, like hitting a brick
+              setBalls(prev => prev.map(b => b.id === ball.id ? {
+                ...b,
+                velocity: { dx: -b.velocity.dx, dy: -b.velocity.dy },
+                position: { x: b.position.x, y: b.position.y + (b.velocity.dy > 0 ? -8 : 8) },
+              } : b));
               if (newHp <= 0) {
                 scoreToAdd += getShipScore(ship);
                 createParticles(ship.x + ship.width / 2, ship.y + ship.height / 2, '#ffaa00', 15);
@@ -2136,8 +2153,9 @@ explosions.forEach(explosion => {
     if (alienBullets.length > 0) {
       setAlienBullets(prev => {
         return prev.filter(bullet => {
-          bullet.y += bullet.speed * deltaTime;
-          if (bullet.y > GAME_HEIGHT) return false;
+                    bullet.y += bullet.speed * deltaTime;
+          bullet.x += (bullet.vx || 0) * deltaTime;
+          if (bullet.y > GAME_HEIGHT || bullet.x < -20 || bullet.x > GAME_WIDTH + 20) return false;
 
           // Check if bullet hits paddle
           if (
@@ -2899,10 +2917,10 @@ explosions.forEach(explosion => {
         const lit = Math.floor(gameTime * 8) % 2 === 0;
         ctx.beginPath();
         ctx.arc(dx + dw / 2, dy + dh * 0.42, 3.2, 0, Math.PI * 2);
-        if (ship.hp >= 3) ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        else if (ship.hp === 2) ctx.fillStyle = '#ff2222';
+                if (ship.hp >= 4) ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        else if (ship.hp >= 2) ctx.fillStyle = '#ff2222';
         else ctx.fillStyle = lit ? '#ff2222' : '#551111';
-        ctx.shadowColor = ship.hp >= 3 ? '#ffffff' : '#ff2222';
+        ctx.shadowColor = ship.hp >= 4 ? '#ffffff' : '#ff2222';
         ctx.shadowBlur = 10;
         ctx.fill();
         ctx.shadowBlur = 0;
@@ -2910,7 +2928,7 @@ explosions.forEach(explosion => {
       }
     }
 
-      // ---- Draw cage with monkey ----
+        // ---- Draw cage with animal ----
     if (cage) {
       const cx = cage.x;
       const cy = cage.y;
@@ -2918,44 +2936,68 @@ explosions.forEach(explosion => {
       if (!cage.freed) {
         ctx.save();
         const ch = cs * 1.3;
+
+        // red energy bar: 10 dots above the cage, one disappears per hit
+        for (let i = 0; i < 10; i++) {
+          const on = i < cage.hp;
+          ctx.beginPath();
+          ctx.arc(cx + 3 + i * (cs / 10), cy - 10, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = on ? '#ff3344' : 'rgba(255,80,90,0.18)';
+          if (on) { ctx.shadowColor = '#ff2233'; ctx.shadowBlur = 6; }
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        const bob = Math.sin(gameTime * 3) * 2.5;
+        const shake = cage.hp <= 3 ? Math.sin(gameTime * 40) * 1.5 : 0;
         if (cageImage.complete && cageImage.naturalWidth > 0) {
-          const shake = cage.hp <= 3 ? Math.sin(gameTime * 40) * 1.5 : 0;
-          ctx.drawImage(cageImage, cx + shake, cy - (ch - cs) * 0.5, cs, ch);
+          ctx.drawImage(cageImage, cx + shake, cy - (ch - cs) * 0.5 + bob, cs, ch);
         } else {
           ctx.strokeStyle = '#cfdbe6';
           ctx.lineWidth = 2;
           ctx.strokeRect(cx, cy, cs, cs);
         }
-        ctx.fillStyle = '#ffcc33';
-        for (let i = 0; i < cage.hp; i++) {
-          ctx.fillRect(cx + 2 + i * 4, cy + cs + 4, 3, 3);
-        }
-                if (gameTime < 4) {
+
+        // "Help me!" for 2 seconds out of every 6
+        if (gameTime % 6 < 2) {
           ctx.fillStyle = 'rgba(255,255,255,0.95)';
           ctx.font = 'bold 11px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('Help me!', cx + cs / 2, cy - 12);
+          ctx.fillText('Help me!', cx + cs / 2, cy - 20);
           ctx.textAlign = 'start';
-                }
+        }
         ctx.restore();
       } else if (gameTime - (cage.freedAt || 0) < 1.5) {
         ctx.save();
         ctx.fillStyle = '#66ff88';
         ctx.font = 'bold 13px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('MONKEY SAVED!', cx + cs / 2, cy - 12);
+        ctx.fillText('SAVED!', cx + cs / 2, cy - 12);
         ctx.textAlign = 'start';
         ctx.restore();
       }
     }
 
-    // ---- Draw alien bullets ----
+      // ---- Draw alien bullets (fireballs) ----
     for (const bullet of alienBullets) {
+      const bx = bullet.x + bullet.width / 2;
+      const by = bullet.y + bullet.height / 2;
       ctx.save();
-      ctx.fillStyle = '#ff5533';
-      ctx.shadowColor = '#ff2200';
-      ctx.shadowBlur = 10;
-      ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+      // trail
+      const grad = ctx.createLinearGradient(bx, by - 22, bx, by + 6);
+      grad.addColorStop(0, 'rgba(255,120,0,0)');
+      grad.addColorStop(1, 'rgba(255,90,0,0.55)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(bx - 3, by - 22, 6, 24);
+      // core
+      const core = ctx.createRadialGradient(bx, by, 1, bx, by, 9);
+      core.addColorStop(0, '#fff3b0');
+      core.addColorStop(0.45, '#ffaa22');
+      core.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(bx, by, 9, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
     
