@@ -64,7 +64,10 @@ import shipCyan from '@/assets/ship_cyan.png';
 import shipDark from '@/assets/ship_dark.png';
 import shipBlackGold from '@/assets/ship_blackgold.png';
 import shipSilver from '@/assets/ship_silver.png';
-import cageMonkey from '@/assets/cage_monkey.png';
+import cageDog from '@/assets/cage_dog.png';
+import cagePanda from '@/assets/cage_panda.png';
+import cageRabbit from '@/assets/cage_rabbit.png';
+import cageCat from '@/assets/cage_cat.png';
 const SHIP_SPRITES = [
   shipRed, shipGreen, shipBlue, shipPurple, shipGold,
   shipOrange, shipCyan, shipDark, shipBlackGold, shipSilver,
@@ -76,6 +79,12 @@ const shipImages = SHIP_SPRITES.map((src) => {
 });
 const cageImage = new Image();
 cageImage.src = cageMonkey;
+const CAGE_SPRITES = [cageMonkey, cageDog, cagePanda, cageRabbit, cageCat];
+const cageImages = CAGE_SPRITES.map((src) => {
+  const img = new Image();
+  img.src = src;
+  return img;
+});
 import { getWorldBg, getWorldBgImage } from '@/utils/worldBackgrounds';
 
 // ---- Alien ship system ----
@@ -359,7 +368,7 @@ setBricks(newBricks);
       bricksRef.current = cleared;
       setBricks(cleared);
 
-      setCage({ x: cageX, y: cageY, size: cageSize, hp: 10, maxHp: 10, freed: false, freedAt: 0 });
+            setCage({ x: cageX, y: cageY, size: cageSize, hp: 10, maxHp: 10, freed: false, freedAt: 0, sprite: Math.floor(Math.random() * CAGE_SPRITES.length) });
     } else {
       setCage(null);
     }
@@ -2007,24 +2016,30 @@ explosions.forEach(explosion => {
           ball.position.y - ball.radius < cage.y + cage.size
         ) {
           // fireball does double damage — breaks the cage in 5 hits instead of 10
-          const damage = isFireball ? 2 : 1;
+                    const damage = isFireball ? 2 : 1;
           const hp = cage.hp - damage;
           createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#ffcc33', 5);
+
+          // bounce the ball away so it cannot hit again next frame
+          setBalls(prev => prev.map(b => b.id === ball.id ? {
+            ...b,
+            velocity: { dx: -b.velocity.dx, dy: -b.velocity.dy },
+            position: { x: b.position.x, y: b.position.y + (b.velocity.dy > 0 ? -14 : 14) },
+          } : b));
+
           if (hp <= 0) {
             setCage({ ...cage, hp: 0, freed: true, freedAt: gameTime });
             createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#66ff88', 24);
             setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
             audioManager.playMonkeyHappy();
-                        if (bricksRef.current.every(b => b.destroyed)) {
+            if (bricksRef.current.every(b => b.destroyed)) {
               levelCompletingRef.current = true;
               setTimeout(() => onLevelComplete(), 500);
-                        }
+            }
           } else {
             setCage({ ...cage, hp });
             audioManager.playCageHit();
           }
-          break;
-        }
       }
     }
 
@@ -2084,10 +2099,10 @@ explosions.forEach(explosion => {
         setAlienShips(prev => prev.map((s: any) => (s.id === shooter.id ? { ...s, lastShot: gameTime } : s)));
                 const bx = shooter.x + shooter.width / 2;
         const by = shooter.y + shooter.height;
-        setAlienBullets(prev => [...prev,
+                setAlienBullets(prev => [...prev,
+          { id: generateId(), x: bx - 14, y: by, width: 8, height: 8, speed: 190, vx: 0 },
           { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 190, vx: 0 },
-          { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 190, vx: -75 },
-          { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 190, vx: 75 },
+          { id: generateId(), x: bx + 6, y: by, width: 8, height: 8, speed: 190, vx: 0 },
         ]);
       }
     }
@@ -2101,24 +2116,29 @@ explosions.forEach(explosion => {
         updated = updated.map(ship => {
           if (ship.hp <= 0) return ship;
           for (const ball of balls) {
-            if (checkBallShipCollision(ball.position.x, ball.position.y, ball.radius, ship)) {
-              const newHp = ship.hp - (isFireball ? 3 : 1);
-                            // bounce the ball back, like hitting a brick
+                        if (checkBallShipCollision(ball.position.x, ball.position.y, ball.radius, ship)) {
+              // ignore repeat hits from the same ball while it is inside the ship
+              if (ship.lastHit && gameTime - ship.lastHit < 0.35) return ship;
+
+              const newHp = ship.hp - (isFireball ? 2 : 1);
+
+              // bounce the ball away, like hitting a brick
               setBalls(prev => prev.map(b => b.id === ball.id ? {
                 ...b,
                 velocity: { dx: -b.velocity.dx, dy: -b.velocity.dy },
-                position: { x: b.position.x, y: b.position.y + (b.velocity.dy > 0 ? -8 : 8) },
+                position: { x: b.position.x, y: b.position.y + (b.velocity.dy > 0 ? -14 : 14) },
               } : b));
+
               if (newHp <= 0) {
                 scoreToAdd += getShipScore(ship);
                 createParticles(ship.x + ship.width / 2, ship.y + ship.height / 2, '#ffaa00', 15);
                 triggerScreenShake(ship.type === 'boss' ? 12 : 5);
-                // Drop a power-up from destroyed ship
+                audioManager.playShipDestroy();
                 const powerUp = createPowerUp(ship.x + ship.width / 2, ship.y + ship.height);
                 setPowerUps(p => [...p, powerUp]);
               }
-              return { ...ship, hp: Math.max(0, newHp), hitFlash: 1 };
-            }
+              return { ...ship, hp: Math.max(0, newHp), hitFlash: 1, lastHit: gameTime };
+                        }
           }
           return ship;
         });
@@ -2959,8 +2979,9 @@ explosions.forEach(explosion => {
 
         const bob = Math.sin(gameTime * 3) * 2.5;
         const shake = cage.hp <= 3 ? Math.sin(gameTime * 40) * 1.5 : 0;
-        if (cageImage.complete && cageImage.naturalWidth > 0) {
-          ctx.drawImage(cageImage, cx + shake, cy - (ch - cs) * 0.5 + bob, cs, ch);
+                const cageImg = cageImages[(cage.sprite ?? 0) % cageImages.length];
+        if (cageImg && cageImg.complete && cageImg.naturalWidth > 0) {
+          ctx.drawImage(cageImg, cx + shake, cy - (ch - cs) * 0.5 + bob, cs, ch);
         } else {
           ctx.strokeStyle = '#cfdbe6';
           ctx.lineWidth = 2;
