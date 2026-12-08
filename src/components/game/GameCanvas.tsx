@@ -2073,7 +2073,9 @@ explosions.forEach(explosion => {
         hitFlash: 0,
         lastShot: gameTime,
       })));
-            audioManager.playShipArrive();
+                        for (let s = 0; s < count; s++) {
+              setTimeout(() => audioManager.playShipArrive(), s * 1000);
+                        }
     };
 
     if (shipLevel && !levelCompletingRef.current) {
@@ -2097,7 +2099,7 @@ explosions.forEach(explosion => {
     // ---- Ships fire every 15s, one ship every 3s ----
     if (alienShips.length > 0 && !levelCompletingRef.current && gameTime >= alienNextShotRef.current) {
       const ready = alienShips
-        .filter((s: any) => s.hp > 0 && gameTime - (s.lastShot || 0) >= 15)
+        .filter((s: any) => s.hp > 0 && gameTime - (s.lastShot || 0) >= 7)
         .sort((a: any, b: any) => (a.lastShot || 0) - (b.lastShot || 0));
       const shooter = ready[0];
       if (shooter) {
@@ -2204,11 +2206,13 @@ explosions.forEach(explosion => {
               createParticles(bullet.x, bullet.y, 'hsl(200, 100%, 60%)', 5);
               return false;
             }
-            // Lose a life
-                        if (gameTime - (lastBulletHitRef.current || 0) < 1.2) return false;
+                      // Same effect as losing a ball
+            if (gameTime - (lastBulletHitRef.current || 0) < 1.2) return false;
             lastBulletHitRef.current = gameTime;
-            createParticles(bullet.x, bullet.y, '#ff4444', 8);
-            triggerScreenShake(6);
+            audioManager.playBallLost();
+            try { navigator.vibrate?.(200); } catch {}
+            createParticles(bullet.x, bullet.y, '#ff4444', 10);
+            triggerScreenShake(14);
             setGameState(prev => {
               const newLives = prev.lives - 1;
               if (newLives <= 0) {
@@ -2217,6 +2221,11 @@ explosions.forEach(explosion => {
               }
               return { ...prev, lives: newLives };
             });
+            setCombo(0);
+            setComboTimer(0);
+            setIsFireball(false);
+            setIsBigBall(false);
+            setIsShock(false);
             return false;
           }
           return true;
@@ -2954,8 +2963,8 @@ explosions.forEach(explosion => {
         const lit = Math.floor(gameTime * 8) % 2 === 0;
         ctx.beginPath();
         ctx.arc(dx + dw / 2, dy + dh * 0.42, 3.2, 0, Math.PI * 2);
-                if (ship.hp >= 4) ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        else if (ship.hp >= 2) ctx.fillStyle = '#ff2222';
+                        if (ship.hp >= 4) ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        else if (ship.hp >= 2) ctx.fillStyle = lit ? '#ff2222' : '#661111';
         else ctx.fillStyle = lit ? '#ff2222' : '#551111';
         ctx.shadowColor = ship.hp >= 4 ? '#ffffff' : '#ff2222';
         ctx.shadowBlur = 10;
