@@ -71,8 +71,8 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
     if ('error' in result) {
       alert(result.error);
     } else if (result.reward > 0) {
-      onAddCoins?.(result.reward);
-      alert(`You earned ${result.reward} coins!`);
+      onAddCoins?.(300);
+      alert('You earned 300 coins!');
     }
   };
 
@@ -142,7 +142,7 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
               >
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-lg">📺</span>
-                  <span className="font-display text-base font-bold text-white">Watch Ad for 50 Coins</span>
+                  <span className="font-display text-base font-bold text-white">Watch Ad for 300 Coins</span>
                 </div>
                 <p className="text-xs text-gray-400 mb-3">Free coins – just watch a short ad!</p>
                 <button

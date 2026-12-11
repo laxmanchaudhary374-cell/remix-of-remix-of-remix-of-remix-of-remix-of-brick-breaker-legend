@@ -578,7 +578,7 @@ lastHudSecondRef.current = -1;
 
   // Create particles
     const createParticles = useCallback((x: number, y: number, color: string, count: number = 6) => {
-    count = Math.min(count, 10);
+    count = Math.min(count, 6);
     const reducedCount = Math.ceil(count * 0.5); // Reduce particles by 50% for performance
     const newParticles: Particle[] = [];
     for (let i = 0; i < reducedCount; i++) {
@@ -1380,8 +1380,8 @@ setBalls([newBall]);
 
         // Track ball history for trail effect
         const history = ball.history ? [...ball.history, { x, y }] : [{ x, y }];
-        // Keep last 12 positions for trail
-        const trimmedHistory = history.length > 12 ? history.slice(-12) : history;
+        // Keep last 6 positions for trail
+        const trimmedHistory = history.length > 6 ? history.slice(-6) : history;
 
         return {
           ...ball,
@@ -2024,12 +2024,30 @@ explosions.forEach(explosion => {
           const hp = cage.hp - damage;
           createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#ffcc33', 5);
 
-          // bounce the ball away so it cannot hit again next frame
-          setBalls(prev => prev.map(b => b.id === ball.id ? {
-            ...b,
-            velocity: { dx: -b.velocity.dx, dy: -b.velocity.dy },
-            position: { x: b.position.x, y: b.position.y + (b.velocity.dy > 0 ? -16 : 16) },
-          } : b));
+          // reflect like a brick: decide from the face the ball hit
+          setBalls(prev => prev.map(b => {
+            if (b.id !== ball.id) return b;
+            const cxBall = b.position.x;
+            const cyBall = b.position.y;
+            const r = b.radius;
+            const hitTop = cyBall < cage.y + cage.size * 0.35;
+            const hitBottom = cyBall > cage.y + cage.size * 0.65;
+            const hitLeft = cxBall < cage.x + cage.size * 0.35;
+            const hitRight = cxBall > cage.x + cage.size * 0.65;
+            let dx = b.velocity.dx;
+            let dy = b.velocity.dy;
+            if (hitTop || hitBottom) {
+              dy = -dy;
+            } else if (hitLeft || hitRight) {
+              dx = -dx;
+            } else {
+              dx = -dx;
+              dy = -dy;
+            }
+            const outY = hitTop ? cage.y - r - 2 : hitBottom ? cage.y + cage.size + r + 2 : cyBall;
+            const outX = hitLeft ? cage.x - r - 2 : hitRight ? cage.x + cage.size + r + 2 : cxBall;
+            return { ...b, velocity: { dx, dy }, position: { x: outX, y: outY } };
+          }));
 
           if (hp <= 0) {
             setCage({ ...cage, hp: 0, freed: true, freedAt: gameTime, lastHit: gameTime });
@@ -2051,38 +2069,41 @@ explosions.forEach(explosion => {
 
     // ---- Alien ships: waves that grow with the level ----
     const shipLevel = gameState.level % 5 === 0;
-    const maxWaves = Math.min(5, 1 + Math.floor((gameState.level - 1) / 50));
+    const baseShipCount = gameState.level <= 50 ? 2 : gameState.level <= 100 ? 3 : gameState.level <= 150 ? 4 : 5;
+    const maxWaves = 3;
 
     const spawnShipWave = (count: number) => {
       const speed = 45 + Math.min(gameState.level * 0.7, 95);
-      setAlienShips(Array.from({ length: count }, (_, i) => ({
-        id: generateId(),
-        x: 25 + (i % 4) * 92,
-        y: 55 + Math.floor(i / 4) * 70,
-        width: 54,
-        height: 26,
-        hp: 5,
-        maxHp: 5,
-        vx: (Math.random() - 0.5) * speed * 2,
-        vy: (Math.random() - 0.5) * speed,
-        turnTimer: 0,
-        speed,
-        type: 'normal',
-        sprite: (i + gameState.level) % SHIP_SPRITES.length,
-        color: '#7ef0ff',
-        hitFlash: 0,
-        lastShot: gameTime,
-      })));
-                        for (let s = 0; s < count; s++) {
-              setTimeout(() => audioManager.playShipArrive(), s * 1000);
-                        }
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          setAlienShips(prev => [...prev, {
+            id: generateId(),
+            x: 25 + (i % 4) * 92,
+            y: 55 + Math.floor(i / 4) * 70,
+            width: 54,
+            height: 26,
+            hp: 5,
+            maxHp: 5,
+            vx: (Math.random() - 0.5) * speed * 2,
+            vy: (Math.random() - 0.5) * speed,
+            turnTimer: 0,
+            speed,
+            type: 'normal',
+            sprite: (i + gameState.level) % SHIP_SPRITES.length,
+            color: '#7ef0ff',
+            hitFlash: 0,
+            lastShot: gameTime,
+          }]);
+          audioManager.playShipArrive();
+        }, i * 1000);
+      }
     };
 
     if (shipLevel && !levelCompletingRef.current) {
       if (!alienSpawnedRef.current && gameTime > 2) {
         alienSpawnedRef.current = true;
         alienWaveRef.current = 1;
-        spawnShipWave(1);
+        spawnShipWave(baseShipCount);
         alienNextWaveRef.current = gameTime + 4;
       } else if (
         alienSpawnedRef.current &&
@@ -2091,7 +2112,7 @@ explosions.forEach(explosion => {
         gameTime >= alienNextWaveRef.current
       ) {
         alienWaveRef.current += 1;
-        spawnShipWave(alienWaveRef.current);
+        spawnShipWave(Math.min(5, baseShipCount + alienWaveRef.current - 1));
         alienNextWaveRef.current = gameTime + 4;
       }
     }
@@ -2278,7 +2299,7 @@ explosions.forEach(explosion => {
 
     // Reset transform fully to prevent drift between frames
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
@@ -3205,13 +3226,15 @@ explosions.forEach(explosion => {
     
         // Preserve the same logical game size while preventing excessive
 // backing-buffer pixels on high-density, lower-performance phones.
-const dpr = Math.min(window.devicePixelRatio || 1, 2);
+const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
 
     canvas.width = GAME_WIDTH * dpr;
     canvas.height = GAME_HEIGHT * dpr;
-    canvas.style.width = `${GAME_WIDTH}px`;
-    canvas.style.height = `${GAME_HEIGHT}px`;
+    canvas.style.width = '100%';
+    canvas.style.height = 'auto';
+    canvas.style.aspectRatio = `${GAME_WIDTH} / ${GAME_HEIGHT}`;
+    canvas.style.maxWidth = '560px';
     
     const ctx = canvas.getContext('2d');
     if (ctx) {
