@@ -251,6 +251,20 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
 
   const paddleTargetRef = useRef(GAME_WIDTH / 2 - PADDLE_WIDTH / 2);
 
+  // Tilt control — enabled when the player picks "tilt" in settings
+  useEffect(() => {
+    if (localStorage.getItem('control_mode') !== 'tilt') return;
+    const onOrient = (e: DeviceOrientationEvent) => {
+      if (e.gamma == null) return;
+      const pw = engineRef.current.paddleWidth;
+      const target = GAME_WIDTH / 2 + (e.gamma / 30) * (GAME_WIDTH / 2);
+      const clamped = Math.max(0, Math.min(GAME_WIDTH - pw, target - pw / 2));
+      paddleTargetRef.current = paddleTargetRef.current + (clamped - paddleTargetRef.current) * 0.15;
+    };
+    window.addEventListener('deviceorientation', onOrient);
+    return () => window.removeEventListener('deviceorientation', onOrient);
+  }, []);
+
   const magnetBallsRef = useRef<Set<string>>(new Set());
   const laserAutoFireRef = useRef<NodeJS.Timeout | null>(null);
   const aimAngleRef = useRef<number>(-Math.PI / 2);
@@ -671,6 +685,7 @@ if (isShockRef.current) {
   const handlePointerMove = useCallback((clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (localStorage.getItem('control_mode') === 'tilt') return;
     
     const rect = canvas.getBoundingClientRect();
     const scaleX = GAME_WIDTH / rect.width;
@@ -2163,6 +2178,16 @@ explosions.forEach(explosion => {
                 createParticles(ship.x + ship.width / 2, ship.y + ship.height / 2, '#ffaa00', 15);
                 triggerScreenShake(ship.type === 'boss' ? 12 : 5);
                 audioManager.playShipDestroy();
+                setExplosions(prev => [...prev, {
+                  id: generateId(),
+                  x: ship.x + ship.width / 2,
+                  y: ship.y + ship.height / 2,
+                  radius: 8,
+                  maxRadius: 55,
+                  life: 1,
+                }]);
+                createParticles(ship.x + ship.width / 2, ship.y + ship.height / 2, '#ffcc33', 6);
+                createParticles(ship.x + ship.width / 2, ship.y + ship.height / 2, '#ff5533', 6);
                 const powerUp = createPowerUp(ship.x + ship.width / 2, ship.y + ship.height);
                 setPowerUps(p => [...p, powerUp]);
               }
@@ -2185,6 +2210,16 @@ explosions.forEach(explosion => {
                   scoreToAdd += getShipScore(ship);
                   createParticles(ship.x + ship.width / 2, ship.y + ship.height / 2, '#ffaa00', 15);
                   triggerScreenShake(ship.type === 'boss' ? 12 : 5);
+                  setExplosions(prev => [...prev, {
+                    id: generateId(),
+                    x: ship.x + ship.width / 2,
+                    y: ship.y + ship.height / 2,
+                    radius: 8,
+                    maxRadius: 55,
+                    life: 1,
+                  }]);
+                  createParticles(ship.x + ship.width / 2, ship.y + ship.height / 2, '#ffcc33', 6);
+                  createParticles(ship.x + ship.width / 2, ship.y + ship.height / 2, '#ff5533', 6);
                   const powerUp = createPowerUp(ship.x + ship.width / 2, ship.y + ship.height);
                   setPowerUps(p => [...p, powerUp]);
                 }

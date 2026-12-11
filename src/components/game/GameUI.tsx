@@ -29,10 +29,10 @@ const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePau
 
   const boxStyle = {
     height: '38px',
-    borderRadius: '10px',
-    background: 'rgba(0, 20, 30, 0.85)',
-    border: '2px solid #00e5ff',
-    boxShadow: '0 0 6px rgba(0, 229, 255, 0.3)',
+    borderRadius: '12px',
+    background: 'rgba(6, 18, 32, 0.72)',
+    border: '1.5px solid rgba(0, 220, 255, 0.55)',
+    boxShadow: '0 0 12px rgba(0, 200, 255, 0.35), inset 0 0 8px rgba(0, 200, 255, 0.15)',
   };
 
   return (
@@ -70,8 +70,8 @@ const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePau
             className="flex items-center justify-center gap-1 px-3 flex-1"
             style={boxStyle}
           >
-            <span className="font-display text-xs font-bold" style={{ color: '#aabbcc' }}>LV</span>
-            <span className="font-display text-sm text-white font-black">{gameState.level}</span>
+            <span className="font-display text-xs font-bold" style={{ color: '#7fe9ff' }}>LV</span>
+            <span className="font-display text-sm font-black" style={{ color: '#7fe9ff' }}>{gameState.level}</span>
           </div>
 
           {/* Coins */}
@@ -80,7 +80,7 @@ const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePau
             style={boxStyle}
           >
             <span className="text-sm">🪙</span>
-            <span className="font-display text-sm font-black" style={{ color: '#ffdd44' }}>
+            <span className="font-display text-sm font-black" style={{ color: '#ffd24a' }}>
               {(persistentCoins ?? 0) + gameState.coins}
             </span>
           </div>

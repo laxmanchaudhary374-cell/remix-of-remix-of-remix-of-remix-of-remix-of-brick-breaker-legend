@@ -17,7 +17,7 @@ import TutorialOverlay, { hasSeenTutorial } from './TutorialOverlay';
 import EmergencyTutorialCoach, { hasSeenEmergencyTutorial, markEmergencyTutorialSeen } from './EmergencyTutorialCoach';
 import { audioManager } from '@/utils/audioManager';
 import { initBilling, restoreUnconsumedPurchases } from '@/utils/billing';
-import { initAdMob, showBannerAd, showInterstitialAd, preloadInterstitial, isAdActive, isAdsRemoved } from '@/utils/admob';
+import { initAdMob, showBannerAd, showInterstitialAd, preloadInterstitial, isAdActive, isAdsRemoved, showRewardedAd } from '@/utils/admob';
 import { calculateStars, setLevelStars } from '@/utils/starStorage';
 import { initDailyReminder } from '@/utils/notifications';
 import { getWorldBg } from '@/utils/worldBackgrounds';
@@ -474,6 +474,41 @@ useEffect(() => {
     setGameState(prev => ({ ...prev, score: newScore }));
   }, []);
 
+  const handleSkipLevel = useCallback(async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    let data: { date: string; count: number } = { date: today, count: 0 };
+    try {
+      const raw = localStorage.getItem('skip_level_data');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.date === today) data = parsed;
+      }
+    } catch {}
+
+    if (data.count >= 3) {
+      toast('You can skip 3 levels per day. Come back tomorrow!');
+      return;
+    }
+
+    const result = await showRewardedAd('Skip_Level', () => {});
+    if ('error' in result) {
+      toast(result.error);
+      return;
+    }
+
+    try {
+      localStorage.setItem('skip_level_data', JSON.stringify({ date: today, count: data.count + 1 }));
+    } catch {}
+
+    const nextLevel = gameState.level + 1;
+    if (nextLevel > unlockedLevel) {
+      setUnlockedLevel(nextLevel);
+      setStoredUnlockedLevel(nextLevel);
+    }
+    setGameState(prev => ({ ...prev, level: nextLevel, lives: 3, status: 'playing' }));
+    setScreenState('playing');
+  }, [gameState.level, unlockedLevel]);
+
   const handleRestart = useCallback(() => {
     setIsNewHighScore(false);
     setGameState(prev => ({
@@ -800,7 +835,7 @@ useEffect(() => {
           </div>
         )}
         
-        {screenState === 'gameover' && <GameOverScreen gameState={gameState} isNewHighScore={isNewHighScore} onRestart={handleRestart} onMainMenu={handleMainMenu} />}
+        {screenState === 'gameover' && <GameOverScreen gameState={gameState} isNewHighScore={isNewHighScore} onRestart={handleRestart} onMainMenu={handleMainMenu} onSkipLevel={handleSkipLevel} />}
         {(screenState === 'levelcomplete' || screenState === 'won') && <LevelCompleteScreen gameState={gameState} onNextLevel={handleNextLevel} onReplay={handleReplayLevel} onMainMenu={handleMainMenu} />}
       </div>
     </div>

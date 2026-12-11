@@ -7,6 +7,7 @@ interface GameOverScreenProps {
   isNewHighScore: boolean;
   onRestart: () => void;
   onMainMenu: () => void;
+  onSkipLevel?: () => void;
 }
 
 const GameOverScreen: React.FC<GameOverScreenProps> = ({
@@ -14,6 +15,7 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
   isNewHighScore,
   onRestart,
   onMainMenu,
+  onSkipLevel,
 }) => {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center z-10"
@@ -98,6 +100,19 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
           <Home className="w-4 h-4" />
           MENU
         </button>
+        {onSkipLevel && (
+          <button
+            onClick={onSkipLevel}
+            className="flex items-center gap-2 px-5 py-3.5 rounded-xl font-display text-sm font-bold text-white transition-all hover:scale-105 active:scale-95"
+            style={{
+              background: 'linear-gradient(180deg, #00cc66 0%, #008844 100%)',
+              border: '1.5px solid #33ff99',
+              boxShadow: '0 4px 15px rgba(0, 255, 120, 0.3)',
+            }}
+          >
+            ▶ SKIP LEVEL
+          </button>
+        )}
       </div>
     </div>
   );

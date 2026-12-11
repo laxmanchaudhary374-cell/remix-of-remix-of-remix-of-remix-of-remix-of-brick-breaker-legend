@@ -36,6 +36,9 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   const [sfxVolume, setSfxVolume] = useState(audioManager.sfxVolume * 100);
   const [musicVolume, setMusicVolume] = useState(audioManager.musicVolume * 100);
   const [isMuted, setIsMuted] = useState(audioManager.isMuted);
+  const [controlMode, setControlMode] = useState<'touch' | 'tilt'>(() =>
+    localStorage.getItem('control_mode') === 'tilt' ? 'tilt' : 'touch'
+  );
 
   const totalLevels = getTotalLevels();
 
@@ -92,25 +95,25 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         <div 
           className="flex items-center gap-2 px-4 py-2 rounded-xl"
           style={{
-            background: 'linear-gradient(135deg, #1a2a44 0%, #0d1a33 100%)',
-            border: '1.5px solid #ffcc00',
-            boxShadow: '0 0 8px rgba(255, 200, 0, 0.2)',
+            background: 'rgba(6, 18, 32, 0.72)',
+            border: '1.5px solid rgba(0, 220, 255, 0.55)',
+            boxShadow: '0 0 12px rgba(0, 200, 255, 0.35), inset 0 0 8px rgba(0, 200, 255, 0.15)',
           }}
         >
           <span className="text-base">🪙</span>
-          <span className="font-display text-base font-bold" style={{ color: '#ffdd44' }}>{persistentCoins}</span>
+          <span className="font-display text-base font-bold" style={{ color: '#ffd24a' }}>{persistentCoins}</span>
         </div>
         {highScore > 0 && (
           <div 
             className="flex items-center gap-2 px-4 py-2 rounded-xl"
             style={{
-              background: 'linear-gradient(135deg, #1a2a44 0%, #0d1a33 100%)',
-              border: '1.5px solid #ffcc00',
-              boxShadow: '0 0 8px rgba(255, 200, 0, 0.2)',
+              background: 'rgba(6, 18, 32, 0.72)',
+              border: '1.5px solid rgba(0, 220, 255, 0.55)',
+              boxShadow: '0 0 12px rgba(0, 200, 255, 0.35), inset 0 0 8px rgba(0, 200, 255, 0.15)',
             }}
           >
             <Trophy className="w-4 h-4 text-yellow-400" />
-            <span className="font-display text-sm font-bold" style={{ color: '#ffdd44' }}>{highScore.toLocaleString()}</span>
+            <span className="font-display text-sm font-bold" style={{ color: '#ffd24a' }}>{highScore.toLocaleString()}</span>
           </div>
         )}
       </div>
@@ -133,9 +136,9 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           onClick={onOpenShop}
           className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-display text-xs font-bold text-white transition-all hover:scale-105 active:scale-95"
           style={{
-            background: 'linear-gradient(180deg, #bb8800 0%, #886600 100%)',
-            border: '1.5px solid #ffcc00',
-            boxShadow: '0 3px 12px rgba(255, 200, 0, 0.3)',
+            background: 'linear-gradient(180deg, #cc6600 0%, #884400 100%)',
+            border: '1.5px solid #ff9933',
+            boxShadow: '0 3px 12px rgba(255, 130, 0, 0.3)',
           }}
         >
           <ShoppingBag className="w-4 h-4" />
@@ -203,6 +206,31 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           {t('settings')}
         </h2>
         <div className="w-10" />
+      </div>
+
+      {/* Paddle Control */}
+      <div className="w-full mb-5">
+        <div className="mb-2 text-xs text-white font-display">PADDLE CONTROL</div>
+        <div className="flex gap-2">
+          {(['touch', 'tilt'] as const).map(mode => (
+            <button
+              key={mode}
+              onClick={() => {
+                localStorage.setItem('control_mode', mode);
+                setControlMode(mode);
+              }}
+              className="flex-1 px-3 py-2 rounded-lg text-xs transition-all"
+              style={{
+                background: controlMode === mode ? 'rgba(0, 200, 255, 0.15)' : 'rgba(20, 30, 50, 0.5)',
+                border: `1.5px solid ${controlMode === mode ? '#00ccff' : 'rgba(60, 80, 120, 0.4)'}`,
+                color: controlMode === mode ? '#00ddff' : '#6688aa',
+                boxShadow: controlMode === mode ? '0 0 12px rgba(0, 200, 255, 0.45)' : 'none',
+              }}
+            >
+              {mode === 'touch' ? '🖐 TOUCH' : '📱 TILT'}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Mute Toggle */}
@@ -311,7 +339,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
             <FloatingBall />
       <div className="relative z-10 mb-6">
         <h1 className="font-display text-3xl font-black text-white"
-          style={{ textShadow: '0 0 20px rgba(0, 200, 255, 0.5)' }}
+          style={{ textShadow: '0 0 8px #00e5ff, 0 0 22px rgba(0, 200, 255, 0.8), 0 0 42px rgba(0, 200, 255, 0.55)' }}
         >
           {t('neonBreaker')}
         </h1>
