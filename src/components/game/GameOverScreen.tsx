@@ -18,9 +18,12 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
   onSkipLevel,
 }) => {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center z-10"
-      style={{ background: 'radial-gradient(ellipse at center, rgba(20, 5, 30, 0.95) 0%, rgba(5, 5, 15, 0.98) 100%)' }}
+    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-4"
+      style={{ background: 'rgba(3, 8, 18, 0.88)' }}
     >
+      <div className="flex w-full max-w-[380px] flex-col items-center rounded-2xl p-6"
+        style={{ background: 'rgba(8, 20, 36, 0.94)', border: '1.5px solid rgba(0, 225, 255, 0.6)', boxShadow: '0 0 26px rgba(0, 200, 255, 0.35)' }}
+      >
       {/* Skull icon */}
       <div 
         className="w-20 h-20 rounded-full flex items-center justify-center mb-4"
@@ -47,9 +50,9 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
       <div 
         className="px-8 py-4 rounded-xl mb-4 text-center"
         style={{
-          background: 'linear-gradient(135deg, #0d1f3a 0%, #081428 100%)',
-          border: '1.5px solid rgba(60, 120, 200, 0.4)',
-          boxShadow: '0 0 20px rgba(50, 80, 200, 0.15)',
+          background: 'rgba(5, 16, 30, 0.82)',
+          border: '1.5px solid rgba(0, 225, 255, 0.4)',
+          boxShadow: '0 0 14px rgba(0, 200, 255, 0.18)',
         }}
       >
         <span className="font-display text-3xl text-white font-black">
@@ -113,6 +116,7 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
             ▶ SKIP LEVEL
           </button>
         )}
+      </div>
       </div>
     </div>
   );

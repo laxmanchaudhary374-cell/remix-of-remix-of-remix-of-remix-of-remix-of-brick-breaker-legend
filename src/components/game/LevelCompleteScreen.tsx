@@ -84,7 +84,14 @@ const LevelCompleteScreen: React.FC<LevelCompleteScreenProps> = ({
           style={{ background: 'rgba(0, 255, 100, 0.08)', animationDelay: '500ms' }} />
       </div>
 
-      <div className="relative z-10 flex flex-col items-center max-w-sm w-full">
+      <div
+        className="relative z-10 flex max-h-full w-full max-w-sm flex-col items-center overflow-y-auto rounded-2xl p-5"
+        style={{
+          background: 'rgba(8, 20, 36, 0.94)',
+          border: '1.5px solid rgba(0, 225, 255, 0.6)',
+          boxShadow: '0 0 26px rgba(0, 200, 255, 0.35)',
+        }}
+      >
         {/* Header */}
         {isGameWon ? (
           <>

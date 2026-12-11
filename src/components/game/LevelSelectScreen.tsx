@@ -152,7 +152,7 @@ const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({
   }, []);
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden" style={{ background: '#060d1f' }}>
+    <div className="fixed inset-0 flex flex-col items-center justify-center overflow-hidden p-3" style={{ background: '#060d1f' }}>
       {/* Background stars */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {Array.from({ length: 50 }).map((_, i) => (
@@ -172,24 +172,32 @@ const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({
         ))}
       </div>
 
+      <div
+        className="relative z-10 flex h-[92vh] max-h-[900px] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl"
+        style={{
+          background: 'rgba(8, 20, 36, 0.92)',
+          border: '1.5px solid rgba(0, 225, 255, 0.6)',
+          boxShadow: '0 0 26px rgba(0, 200, 255, 0.35)',
+        }}
+      >
       {/* Header */}
       <div className="relative z-10 flex items-center justify-between px-4 pt-4 pb-2">
         <button
           onClick={onBack}
           className="p-2 rounded-full transition-colors"
-          style={{ background: 'rgba(20, 40, 70, 0.8)', border: '1px solid rgba(60, 100, 200, 0.4)' }}
+          style={{ background: 'rgba(5, 16, 30, 0.82)', border: '1px solid rgba(0, 225, 255, 0.4)' }}
         >
           <ChevronLeft className="w-5 h-5 text-white" />
         </button>
-        <h2 className="font-display text-lg font-bold text-white" style={{ textShadow: '0 0 10px rgba(0,200,255,0.4)' }}>
+        <h2 className="font-display text-lg font-bold" style={{ color: '#00e5ff', textShadow: '0 0 10px rgba(0,200,255,0.4)' }}>
           SELECT LEVEL
         </h2>
         <div 
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full"
-          style={{ background: 'rgba(20, 40, 70, 0.8)', border: '1px solid rgba(255, 200, 0, 0.4)' }}
+          style={{ background: 'rgba(5, 16, 30, 0.82)', border: '1px solid rgba(255, 200, 50, 0.6)', boxShadow: '0 0 10px rgba(255, 200, 50, 0.2)' }}
         >
           <Star className="w-4 h-4" style={{ color: '#ffcc00', fill: '#ffcc00' }} />
-          <span className="font-display text-sm" style={{ color: '#ffdd44' }}>{totalStars}</span>
+          <span className="font-display text-sm" style={{ color: '#ffd24a' }}>{totalStars}</span>
         </div>
       </div>
 
@@ -250,6 +258,7 @@ const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({
             </div>
           );
         })}
+      </div>
       </div>
     </div>
   );
