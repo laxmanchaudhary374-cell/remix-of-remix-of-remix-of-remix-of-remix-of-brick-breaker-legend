@@ -888,22 +888,33 @@ export const drawPremiumPaddle = (
 ): void => {
   // ---- HD sprite path -------------------------------------------------
   if (paddleImage.complete && paddleImage.naturalWidth > 0) {
-    const spriteH = width / (paddleImage.naturalWidth / paddleImage.naturalHeight);
-    const spriteY = y + (height - spriteH) / 2;
+    // Fill the SAME box as the drawn paddle, so it is not thin.
+    const drawY = y - 4;
+    const drawH = height + 8;
 
     ctx.save();
-    ctx.drawImage(paddleImage, x, spriteY, width, spriteH);
+    ctx.drawImage(paddleImage, x, drawY, width, drawH);
 
-    // sweeping white light, right to left, looping
-    const t = (performance.now() % 1600) / 1600;
-    const sweepX = x + width - t * width;
-    const grad = ctx.createLinearGradient(sweepX - 34, 0, sweepX + 34, 0);
+    // White light sweeping right -> left, CLIPPED inside the blue core.
+    // Core occupies x 16%..84% and y 30%..69% of the sprite.
+    const coreX = x + width * 0.16;
+    const coreY = drawY + drawH * 0.30;
+    const coreW = width * 0.68;
+    const coreH = drawH * 0.39;
+
+    ctx.beginPath();
+    ctx.rect(coreX, coreY, coreW, coreH);
+    ctx.clip();
+
+    const t = (performance.now() % 1500) / 1500;
+    const sweepX = coreX + coreW - t * coreW;
+    const grad = ctx.createLinearGradient(sweepX - 26, 0, sweepX + 26, 0);
     grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(0.5, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.95)');
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = grad;
-    ctx.fillRect(sweepX - 34, spriteY + spriteH * 0.3, 68, spriteH * 0.35);
+    ctx.fillRect(sweepX - 26, coreY, 52, coreH);
     ctx.restore();
 
     return;
