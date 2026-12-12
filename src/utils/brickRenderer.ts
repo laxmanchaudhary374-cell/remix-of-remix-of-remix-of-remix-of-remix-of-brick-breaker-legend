@@ -3,6 +3,10 @@
 // Uses offscreen canvas caching to avoid recreating gradients every frame
 
 import { Brick, BrickColor, BrickType } from '@/types/game';
+import paddleImageSrc from '@/assets/paddle_hd.png';
+
+const paddleImage = new Image();
+paddleImage.src = paddleImageSrc;
 
 // Sprite cache for bricks - key is "color_type_width_height_hits_maxHits"
 const brickSpriteCache = new Map<string, HTMLCanvasElement>();
@@ -882,6 +886,30 @@ export const drawPremiumPaddle = (
   hasShield: boolean = false,
   isGhost: boolean = false
 ): void => {
+  // ---- HD sprite path -------------------------------------------------
+  if (paddleImage.complete && paddleImage.naturalWidth > 0) {
+    const spriteH = width / (paddleImage.naturalWidth / paddleImage.naturalHeight);
+    const spriteY = y + (height - spriteH) / 2;
+
+    ctx.save();
+    ctx.drawImage(paddleImage, x, spriteY, width, spriteH);
+
+    // sweeping white light, right to left, looping
+    const t = (performance.now() % 1600) / 1600;
+    const sweepX = x + width - t * width;
+    const grad = ctx.createLinearGradient(sweepX - 34, 0, sweepX + 34, 0);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = grad;
+    ctx.fillRect(sweepX - 34, spriteY + spriteH * 0.3, 68, spriteH * 0.35);
+    ctx.restore();
+
+    return;
+  }
+  // ---- fallback (original drawing) ------------------------------------
+
   ctx.save();
   
   const h = 18;

@@ -3184,7 +3184,8 @@ explosions.forEach(explosion => {
                 // Draw balls with premium 3D rendering
     balls.forEach(ball => {
       // Light ball trail — simple circles with alpha
-      if (ball.history && ball.history.length > 1) {
+      const lowRamDevice = typeof (navigator as any).deviceMemory === 'number' && (navigator as any).deviceMemory <= 3;
+      if (!lowRamDevice && ball.history && ball.history.length > 1) {
         const hist = ball.history;
         for (let i = 0; i < hist.length - 1; i++) {
           const t = i / hist.length;
@@ -3271,7 +3272,9 @@ explosions.forEach(explosion => {
     
         // Preserve the same logical game size while preventing excessive
 // backing-buffer pixels on high-density, lower-performance phones.
-const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+const deviceMem = (navigator as any).deviceMemory as number | undefined;
+const isLowRam = typeof deviceMem === 'number' && deviceMem <= 3;
+const dpr = Math.min(window.devicePixelRatio || 1, isLowRam ? 1 : 1.5);
 
 
     canvas.width = GAME_WIDTH * dpr;
