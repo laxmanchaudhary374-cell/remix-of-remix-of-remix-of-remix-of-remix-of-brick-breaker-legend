@@ -654,7 +654,7 @@ if (isShockRef.current) {
         setCoins(prev => [...prev, coin]);
       }
     }
-    if (shouldDropPowerUp() && brick.type !== 'coin') {
+    if (shouldDropPowerUp() && brick.type !== 'coin' && Math.random() < 0.75) {
       const powerUp = createPowerUp(brick.x + brick.width / 2, brick.y + brick.height);
       setPowerUps(prev => [...prev, powerUp]);
       setLastPowerUpTime(gameTimeRef.current);
@@ -825,6 +825,7 @@ if (isShockRef.current) {
 
   // Game loop
   const gameLoop = useCallback((deltaTime: number) => {
+    if (document.hidden) return;
 const nextGameTime = gameTimeRef.current + deltaTime;
 gameTimeRef.current = nextGameTime;
 
@@ -1003,6 +1004,29 @@ if (
   autoPaddleEndTimeRef.current > 0 &&
   nextGameTime >= autoPaddleEndTimeRef.current
 ) {
+  // Auto paddle + magnet: release the held balls automatically,
+  // and always throw them to a random side instead of straight up.
+  if (engineRef.current.isAutoPaddle && magnetBallsRef.current.size > 0) {
+    const stuckList = Array.from(magnetBallsRef.current);
+    const stuckIds = new Set(stuckList);
+    magnetBallsRef.current.clear();
+    setBalls(prev => prev.map(ball => {
+      if (!stuckIds.has(ball.id)) return ball;
+      const speed = engineRef.current.ballSpeed;
+      const idx = stuckList.indexOf(ball.id);
+      const spread = (idx - (stuckList.length - 1) / 2) * 0.18;
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * (Math.PI * 0.85) + spread;
+      const clamped = Math.max(-Math.PI + 0.15, Math.min(-0.15, angle));
+      return {
+        ...ball,
+        velocity: {
+          dx: Math.cos(clamped) * speed,
+          dy: Math.sin(clamped) * speed,
+        },
+      };
+    }));
+    audioManager.playMagnetRelease();
+  }
   engineRef.current.isAutoPaddle = false;
   autoPaddleEndTimeRef.current = 0;
   setIsAutoPaddle(false);
@@ -2104,7 +2128,7 @@ explosions.forEach(explosion => {
       if (!alienSpawnedRef.current && gameTime > 2) {
         alienSpawnedRef.current = true;
         alienWaveRef.current = 1;
-        spawnShipWave(baseShipCount);
+        spawnShipWave(Math.min(5, baseShipCount));
         alienNextWaveRef.current = gameTime + 4;
       } else if (
         alienSpawnedRef.current &&

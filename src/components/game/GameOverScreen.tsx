@@ -110,7 +110,7 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
               boxShadow: '0 4px 15px rgba(0, 255, 120, 0.3)',
             }}
           >
-            ▶ SKIP LEVEL
+            ▶ WATCH AD TO SKIP LEVEL
           </button>
         )}
       </div>
