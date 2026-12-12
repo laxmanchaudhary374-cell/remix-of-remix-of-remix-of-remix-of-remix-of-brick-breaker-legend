@@ -893,7 +893,9 @@ export const drawPremiumPaddle = (
     const drawH = height + 8;
 
     ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     ctx.drawImage(paddleImage, x, drawY, width, drawH);
+    ctx.globalCompositeOperation = 'source-over';
 
     // White light sweeping right -> left, CLIPPED inside the blue core.
     // Core occupies x 16%..84% and y 30%..69% of the sprite.

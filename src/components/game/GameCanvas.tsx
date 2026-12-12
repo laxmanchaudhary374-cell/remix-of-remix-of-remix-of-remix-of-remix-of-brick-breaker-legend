@@ -3021,7 +3021,9 @@ explosions.forEach(explosion => {
           ctx.shadowColor = 'rgba(120,220,255,0.55)';
           ctx.shadowBlur = 12;
         }
+        ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(img, dx, dy, dw, dh);
+        ctx.globalCompositeOperation = 'source-over';
 
         // light: white (3 hp) → red (2 hp) → blinking red (1 hp)
         const lit = Math.floor(gameTime * 8) % 2 === 0;
