@@ -557,119 +557,6 @@ const drawDiamondBrick = (ctx: CanvasRenderingContext2D, x: number, y: number, w
 
 // ============ MAIN BRICK RENDERER ============
 
-// High-detail sci-fi finish used over the existing material renderer.
-// This only changes the visual surface: size, collision boxes, and brick types
-// remain untouched.
-const drawHdBrickFinish = (
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  color: BrickColor
-): void => {
-  ctx.save();
-
-  const rim = Math.max(2, Math.min(3, width * 0.055));
-  const corner = Math.max(2, Math.min(5, height * 0.22));
-
-  // Crisp drop shadow and raised outer rim.
-  ctx.shadowColor = 'rgba(0, 8, 18, 0.72)';
-  ctx.shadowBlur = Math.min(7, width * 0.12);
-  ctx.shadowOffsetY = 2;
-  ctx.strokeStyle = 'rgba(4, 18, 35, 0.95)';
-  ctx.lineWidth = rim;
-  ctx.beginPath();
-  ctx.roundRect(x + 1.5, y + 1.5, width - 3, height - 3, corner);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
-
-  // Chamfered inset bezel catches light like a machined panel.
-  ctx.strokeStyle = 'rgba(220, 245, 255, 0.34)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(x + rim + 1, y + rim + 1, width - (rim + 1) * 2, height - (rim + 1) * 2, Math.max(1, corner - 2));
-  ctx.stroke();
-
-  const topGradient = ctx.createLinearGradient(x, y, x, y + height * 0.34);
-  topGradient.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
-  topGradient.addColorStop(0.35, 'rgba(255, 255, 255, 0.16)');
-  topGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = topGradient;
-  ctx.beginPath();
-  ctx.roundRect(x + rim + 2, y + rim + 1, width - (rim + 2) * 2, Math.max(3, height * 0.28), Math.max(1, corner - 2));
-  ctx.fill();
-
-  // Fine horizontal machining lines add detail at any resolution.
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
-  ctx.lineWidth = 0.55;
-  const lineCount = height >= 24 ? 3 : 2;
-  for (let i = 1; i <= lineCount; i++) {
-    const lineY = y + rim + (height - rim * 2) * (i / (lineCount + 1));
-    ctx.beginPath();
-    ctx.moveTo(x + rim + 5, lineY);
-    ctx.lineTo(x + width - rim - 5, lineY);
-    ctx.stroke();
-  }
-
-  // Lower bevel and tiny reflective edge.
-  ctx.strokeStyle = 'rgba(0, 6, 12, 0.38)';
-  ctx.beginPath();
-  ctx.moveTo(x + corner, y + height - rim);
-  ctx.lineTo(x + width - corner, y + height - rim);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(180, 235, 255, 0.28)';
-  ctx.beginPath();
-  ctx.moveTo(x + corner, y + rim);
-  ctx.lineTo(x + width - corner, y + rim);
-  ctx.stroke();
-
-  // Four small beveled rivets, matching the mechanical reference style.
-  if (width >= 28 && height >= 18) {
-    const rivetRadius = Math.max(1.6, Math.min(2.7, Math.min(width, height) * 0.11));
-    const insetX = Math.max(6, width * 0.13);
-    const insetY = Math.max(5.5, height * 0.28);
-    const positions = [
-      [x + insetX, y + insetY],
-      [x + width - insetX, y + insetY],
-      [x + insetX, y + height - insetY],
-      [x + width - insetX, y + height - insetY],
-    ];
-
-    positions.forEach(([rx, ry]) => {
-      const rivet = ctx.createRadialGradient(rx - rivetRadius * 0.35, ry - rivetRadius * 0.35, 0.2, rx, ry, rivetRadius);
-      rivet.addColorStop(0, 'rgba(245, 251, 255, 0.92)');
-      rivet.addColorStop(0.38, 'rgba(145, 170, 185, 0.95)');
-      rivet.addColorStop(1, 'rgba(35, 52, 65, 0.98)');
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.beginPath();
-      ctx.arc(rx + 0.7, ry + 0.7, rivetRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = rivet;
-      ctx.beginPath();
-      ctx.arc(rx, ry, rivetRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(220, 245, 255, 0.22)';
-      ctx.lineWidth = 0.5;
-      ctx.beginPath();
-      ctx.arc(rx, ry, rivetRadius - 0.35, 0, Math.PI * 2);
-      ctx.stroke();
-    });
-  }
-
-  // A faint color-specific glint keeps each material palette distinct.
-  const glintColor =
-    color === 'yellow' || color === 'gold' ? 'rgba(255, 226, 120, 0.24)' :
-    color === 'cyan' ? 'rgba(155, 241, 255, 0.28)' :
-    color === 'orange' || color === 'red' ? 'rgba(255, 172, 115, 0.22)' :
-    'rgba(210, 235, 255, 0.22)';
-  ctx.fillStyle = glintColor;
-  ctx.fillRect(x + rim + 4, y + rim + 2, Math.max(4, width * 0.12), 1);
-
-  ctx.restore();
-};
-
 export const drawPremiumBrick = (
   ctx: CanvasRenderingContext2D,
   brick: Brick,
@@ -731,9 +618,6 @@ export const drawPremiumBrick = (
           case 'wood': drawWoodBrick(offCtx, 0, 0, width, height, colors); break;
           case 'diamond': drawDiamondBrick(offCtx, 0, 0, width, height, colors); break;
           default: drawGlassBrick(offCtx, 0, 0, width, height, colors);
-        }
-        if (type !== 'indestructible' && type !== 'steel') {
-          drawHdBrickFinish(offCtx, 0, 0, width, height, color);
         }
       }
       
@@ -819,9 +703,6 @@ export const drawPremiumBrick = (
       case 'wood': drawWoodBrick(ctx, x, y, width, height, colors); break;
       case 'diamond': drawDiamondBrick(ctx, x, y, width, height, colors); break;
       default: drawGlassBrick(ctx, x, y, width, height, colors);
-    }
-    if (type !== 'indestructible' && type !== 'steel') {
-      drawHdBrickFinish(ctx, x, y, width, height, color);
     }
   }
   
