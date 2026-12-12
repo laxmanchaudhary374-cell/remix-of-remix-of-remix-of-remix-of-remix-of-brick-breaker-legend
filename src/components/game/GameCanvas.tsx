@@ -56,22 +56,20 @@ import { audioManager } from '@/utils/audioManager';
 import spaceBackground from '@/assets/space-background.jpg';
 import shipRed from '@/assets/ship_red.png';
 import shipGreen from '@/assets/ship_green.png';
-import shipBlue from '@/assets/ship_blue.png';
 import shipPurple from '@/assets/ship_purple.png';
 import shipGold from '@/assets/ship_gold.png';
 import shipOrange from '@/assets/ship_orange.png';
 import shipCyan from '@/assets/ship_cyan.png';
 import shipDark from '@/assets/ship_dark.png';
-import shipBlackGold from '@/assets/ship_blackgold.png';
-import shipSilver from '@/assets/ship_silver.png';
+import shipPink from '@/assets/ship_pink.png';
 import cageMonkey from '@/assets/cage_monkey.png';
 import cageDog from '@/assets/cage_dog.png';
 import cagePanda from '@/assets/cage_panda.png';
 import cageRabbit from '@/assets/cage_rabbit.png';
 import cageCat from '@/assets/cage_cat.png';
 const SHIP_SPRITES = [
-  shipRed, shipGreen, shipBlue, shipPurple, shipGold,
-  shipOrange, shipCyan, shipDark, shipBlackGold, shipSilver,
+  shipRed, shipGreen, shipPurple, shipGold,
+  shipOrange, shipCyan, shipDark, shipPink,
 ];
 const shipImages = SHIP_SPRITES.map((src) => {
   const img = new Image();
