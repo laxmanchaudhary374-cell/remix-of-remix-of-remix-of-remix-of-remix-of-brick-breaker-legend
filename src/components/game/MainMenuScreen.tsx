@@ -36,9 +36,6 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   const [sfxVolume, setSfxVolume] = useState(audioManager.sfxVolume * 100);
   const [musicVolume, setMusicVolume] = useState(audioManager.musicVolume * 100);
   const [isMuted, setIsMuted] = useState(audioManager.isMuted);
-  const [controlMode, setControlMode] = useState<'touch' | 'tilt'>(() =>
-    localStorage.getItem('control_mode') === 'tilt' ? 'tilt' : 'touch'
-  );
 
   const totalLevels = getTotalLevels();
 
@@ -64,22 +61,23 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   // Sci-fi button component
   const SciFiMenuButton = ({ children, onClick, color = 'cyan', size = 'large' }: any) => {
     const colors: Record<string, any> = {
-      cyan: { bg: 'rgba(5, 16, 30, 0.82)', border: '#00e5ff', shadow: 'rgba(0,229,255,0.35)' },
-      green: { bg: 'rgba(0, 65, 30, 0.78)', border: '#00d94a', shadow: 'rgba(0,217,74,0.4)' },
-      blue: { bg: 'rgba(10, 35, 75, 0.82)', border: '#2b7fff', shadow: 'rgba(43,127,255,0.4)' },
-      orange: { bg: 'rgba(65, 35, 5, 0.82)', border: '#ff9f1a', shadow: 'rgba(255,159,26,0.4)' },
-      pink: { bg: 'rgba(65, 10, 35, 0.82)', border: '#ff4d9d', shadow: 'rgba(255,77,157,0.4)' },
-      purple: { bg: 'rgba(35, 10, 65, 0.82)', border: '#8b3dff', shadow: 'rgba(139,61,255,0.4)' },
+      cyan: { bg: 'linear-gradient(180deg, #00bbcc 0%, #007788 100%)', border: '#00ddff', shadow: 'rgba(0,200,255,0.3)' },
+      green: { bg: 'linear-gradient(180deg, #00bb66 0%, #007744 100%)', border: '#00ff88', shadow: 'rgba(0,255,100,0.3)' },
+      blue: { bg: 'linear-gradient(180deg, #2255bb 0%, #1a3388 100%)', border: '#4488dd', shadow: 'rgba(50,100,200,0.3)' },
+      yellow: { bg: 'linear-gradient(180deg, #bb8800 0%, #886600 100%)', border: '#ffcc00', shadow: 'rgba(255,200,0,0.3)' },
+      pink: { bg: 'linear-gradient(180deg, #bb2288 0%, #882255 100%)', border: '#ff55aa', shadow: 'rgba(255,80,170,0.3)' },
+      purple: { bg: 'linear-gradient(180deg, #7733bb 0%, #552288 100%)', border: '#aa66ff', shadow: 'rgba(150,80,255,0.3)' },
     };
     const c = colors[color] || colors.cyan;
+    const py = size === 'large' ? 'py-4' : 'py-3';
     return (
       <button
         onClick={onClick}
-        className="flex h-14 w-full max-w-[340px] items-center justify-center gap-3 rounded-[14px] px-6 font-display text-sm font-bold uppercase tracking-wider text-white transition-all hover:scale-[1.02] active:scale-95"
+        className={`w-full flex items-center justify-center gap-3 px-6 ${py} rounded-xl font-display text-sm font-bold text-white transition-all hover:scale-105 active:scale-95 tracking-wider`}
         style={{
           background: c.bg,
           border: `1.5px solid ${c.border}`,
-          boxShadow: `0 0 16px ${c.shadow}`,
+          boxShadow: `0 4px 15px ${c.shadow}`,
         }}
       >
         {children}
@@ -88,43 +86,43 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   };
 
   const renderMainMenu = () => (
-    <div className="flex w-full max-w-[340px] flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-3 w-full max-w-xs">
       {/* Coins + High Score */}
-      <div className="mb-2 flex w-full items-center justify-center gap-3">
+      <div className="flex items-center gap-3 w-full justify-center mb-2">
         <div 
-          className="flex h-11 items-center gap-2 rounded-xl px-4"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl"
           style={{
-          background: 'rgba(5, 16, 30, 0.82)',
-          border: '1.5px solid #ffcc33',
-          boxShadow: '0 0 14px rgba(255, 200, 50, 0.35)',
+            background: 'linear-gradient(135deg, #1a2a44 0%, #0d1a33 100%)',
+            border: '1.5px solid #ffcc00',
+            boxShadow: '0 0 8px rgba(255, 200, 0, 0.2)',
           }}
         >
           <span className="text-base">🪙</span>
-          <span className="font-display text-base font-bold" style={{ color: '#ffd24a' }}>{persistentCoins}</span>
+          <span className="font-display text-base font-bold" style={{ color: '#ffdd44' }}>{persistentCoins}</span>
         </div>
         {highScore > 0 && (
           <div 
-            className="flex h-11 items-center gap-2 rounded-xl px-4"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl"
             style={{
-              background: 'rgba(5, 16, 30, 0.82)',
-              border: '1.5px solid #ffcc33',
-              boxShadow: '0 0 14px rgba(255, 200, 50, 0.35)',
+              background: 'linear-gradient(135deg, #1a2a44 0%, #0d1a33 100%)',
+              border: '1.5px solid #ffcc00',
+              boxShadow: '0 0 8px rgba(255, 200, 0, 0.2)',
             }}
           >
             <Trophy className="w-4 h-4 text-yellow-400" />
-            <span className="font-display text-sm font-bold" style={{ color: '#ffd24a' }}>{highScore.toLocaleString()}</span>
+            <span className="font-display text-sm font-bold" style={{ color: '#ffdd44' }}>{highScore.toLocaleString()}</span>
           </div>
         )}
       </div>
 
       {/* Continue / Play Button */}
-      <SciFiMenuButton onClick={() => onStartGame(unlockedLevel)} color="green">
+      <SciFiMenuButton onClick={() => onStartGame(unlockedLevel)} color="green" size="large">
         <Play className="w-5 h-5 fill-current" />
         {unlockedLevel > 1 ? `${t('continue')} (${t('lvl')} ${unlockedLevel})` : t('newGame')}
       </SciFiMenuButton>
 
       {/* Level Select */}
-      <SciFiMenuButton onClick={() => setCurrentView('levels')} color="blue">
+      <SciFiMenuButton onClick={() => setCurrentView('levels')} color="blue" size="large">
         <Grid3X3 className="w-5 h-5" />
         {t('selectLevel')}
       </SciFiMenuButton>
@@ -133,11 +131,11 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
       <div className="flex gap-3 w-full">
         <button
           onClick={onOpenShop}
-          className="flex h-14 flex-1 items-center justify-center gap-2 rounded-[14px] px-3 font-display text-xs font-bold uppercase text-white transition-all hover:scale-[1.02] active:scale-95"
+          className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-display text-xs font-bold text-white transition-all hover:scale-105 active:scale-95"
           style={{
-            background: 'rgba(65, 35, 5, 0.82)',
-            border: '1.5px solid #ff9f1a',
-            boxShadow: '0 0 16px rgba(255, 159, 26, 0.4)',
+            background: 'linear-gradient(180deg, #bb8800 0%, #886600 100%)',
+            border: '1.5px solid #ffcc00',
+            boxShadow: '0 3px 12px rgba(255, 200, 0, 0.3)',
           }}
         >
           <ShoppingBag className="w-4 h-4" />
@@ -145,11 +143,11 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         </button>
         <button
           onClick={onOpenWheel}
-          className="flex h-14 flex-1 items-center justify-center gap-2 rounded-[14px] px-3 font-display text-xs font-bold uppercase text-white transition-all hover:scale-[1.02] active:scale-95"
+          className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-display text-xs font-bold text-white transition-all hover:scale-105 active:scale-95"
           style={{
-            background: 'rgba(65, 10, 35, 0.82)',
-            border: '1.5px solid #ff4d9d',
-            boxShadow: '0 0 16px rgba(255, 77, 157, 0.4)',
+            background: 'linear-gradient(180deg, #bb2288 0%, #882255 100%)',
+            border: '1.5px solid #ff55aa',
+            boxShadow: '0 3px 12px rgba(255, 80, 170, 0.3)',
           }}
         >
           <Gift className="w-4 h-4" />
@@ -158,7 +156,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
       </div>
 
       {/* Settings */}
-      <SciFiMenuButton onClick={() => setCurrentView('settings')} color="purple">
+      <SciFiMenuButton onClick={() => setCurrentView('settings')} color="purple" size="large">
         <Settings className="w-5 h-5" />
         {t('settings')}
       </SciFiMenuButton>
@@ -205,31 +203,6 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           {t('settings')}
         </h2>
         <div className="w-10" />
-      </div>
-
-      {/* Paddle Control */}
-      <div className="w-full mb-5">
-        <div className="mb-2 text-xs text-white font-display">PADDLE CONTROL</div>
-        <div className="flex gap-2">
-          {(['touch', 'tilt'] as const).map(mode => (
-            <button
-              key={mode}
-              onClick={() => {
-                localStorage.setItem('control_mode', mode);
-                setControlMode(mode);
-              }}
-              className="flex-1 px-3 py-2 rounded-lg text-xs transition-all"
-              style={{
-                background: controlMode === mode ? 'rgba(0, 200, 255, 0.15)' : 'rgba(20, 30, 50, 0.5)',
-                border: `1.5px solid ${controlMode === mode ? '#00ccff' : 'rgba(60, 80, 120, 0.4)'}`,
-                color: controlMode === mode ? '#00ddff' : '#6688aa',
-                boxShadow: controlMode === mode ? '0 0 12px rgba(0, 200, 255, 0.45)' : 'none',
-              }}
-            >
-              {mode === 'touch' ? '🖐 TOUCH' : '📱 TILT'}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Mute Toggle */}
@@ -336,10 +309,11 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
       <div className="absolute inset-0" style={{ background: 'rgba(3, 5, 15, 0.7)' }} />
             <StarfieldBackground />
             <FloatingBall />
-      <div className="relative z-10 mb-6 text-center">
-        <h1 className="font-display text-[30px] font-black leading-tight tracking-[1px]">
-          <span className="block" style={{ color: '#00e5ff', textShadow: '0 0 18px rgba(0,229,255,0.9)' }}>NEON BRICK</span>
-          <span className="block" style={{ color: '#ff4dd2', textShadow: '0 0 18px rgba(255,77,210,0.9)' }}>BREAKER: BALL</span>
+      <div className="relative z-10 mb-6">
+        <h1 className="font-display text-3xl font-black text-white"
+          style={{ textShadow: '0 0 20px rgba(0, 200, 255, 0.5)' }}
+        >
+          {t('neonBreaker')}
         </h1>
       </div>
 

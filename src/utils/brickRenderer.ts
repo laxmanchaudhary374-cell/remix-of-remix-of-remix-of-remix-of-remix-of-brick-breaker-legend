@@ -620,43 +620,6 @@ export const drawPremiumBrick = (
           default: drawGlassBrick(offCtx, 0, 0, width, height, colors);
         }
       }
-
-      const bevelLight = type === 'coin' ? 'hsl(45, 100%, 90%)' : colors.highlight;
-      const bevelDark = type === 'coin' ? 'hsl(35, 90%, 30%)' : colors.shadow;
-      const surfaceGradient = offCtx.createLinearGradient(0, 0, 0, height);
-      surfaceGradient.addColorStop(0, bevelLight);
-      surfaceGradient.addColorStop(0.5, type === 'coin' ? 'hsl(45, 100%, 65%)' : colors.base);
-      surfaceGradient.addColorStop(1, bevelDark);
-      offCtx.save();
-      offCtx.beginPath();
-      offCtx.roundRect(0, 0, width, height, 2);
-      offCtx.clip();
-      offCtx.globalAlpha = 0.16;
-      offCtx.fillStyle = surfaceGradient;
-      offCtx.fillRect(0, 0, width, height);
-      offCtx.globalAlpha = 1;
-      offCtx.strokeStyle = bevelLight;
-      offCtx.lineWidth = 1;
-      offCtx.beginPath();
-      offCtx.moveTo(2, height - 1);
-      offCtx.lineTo(2, 2);
-      offCtx.lineTo(width - 2, 2);
-      offCtx.stroke();
-      offCtx.strokeStyle = bevelDark;
-      offCtx.beginPath();
-      offCtx.moveTo(2, height - 2);
-      offCtx.lineTo(width - 2, height - 2);
-      offCtx.lineTo(width - 2, 2);
-      offCtx.stroke();
-      offCtx.strokeStyle = type === 'coin' ? 'hsl(45, 100%, 85%)' : colors.highlight;
-      offCtx.lineWidth = 0.75;
-      offCtx.shadowColor = type === 'coin' ? '#ffd700' : colors.base;
-      offCtx.shadowBlur = 4;
-      offCtx.beginPath();
-      offCtx.moveTo(3, 1.5);
-      offCtx.lineTo(width - 3, 1.5);
-      offCtx.stroke();
-      offCtx.restore();
       
       // Draw type indicator at origin
       const fakeBrick = { ...brick, x: 0, y: 0 };

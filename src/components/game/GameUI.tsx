@@ -28,11 +28,11 @@ const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePau
   };
 
   const boxStyle = {
-    height: '42px',
-    borderRadius: '14px',
-    background: 'rgba(5, 16, 30, 0.78)',
-    border: '1.5px solid rgba(0, 225, 255, 0.65)',
-    boxShadow: '0 0 14px rgba(0, 200, 255, 0.45), inset 0 0 10px rgba(0, 200, 255, 0.18)',
+    height: '38px',
+    borderRadius: '10px',
+    background: 'rgba(0, 20, 30, 0.85)',
+    border: '2px solid #00e5ff',
+    boxShadow: '0 0 6px rgba(0, 229, 255, 0.3)',
   };
 
   return (
@@ -42,12 +42,12 @@ const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePau
 
       {/* HUD: 5 separate boxes in one row */}
       {isPlaying && (
-        <div className="flex w-full items-center justify-center gap-1.5">
+        <div className="flex items-center gap-1.5">
           {/* Pause */}
           <button
             onClick={onTogglePause}
             className="flex items-center justify-center"
-            style={{ ...boxStyle, width: '42px', minWidth: '42px' }}
+            style={{ ...boxStyle, width: '38px', minWidth: '38px' }}
           >
             {isPaused ? <Play className="w-5 h-5" style={{ color: '#00e5ff' }} /> : <Pause className="w-5 h-5" style={{ color: '#00e5ff' }} />}
           </button>
@@ -56,7 +56,7 @@ const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePau
           <button
             onClick={toggleMute}
             className="flex items-center justify-center"
-            style={{ ...boxStyle, width: '42px', minWidth: '42px' }}
+            style={{ ...boxStyle, width: '38px', minWidth: '38px' }}
           >
             {isMuted ? (
               <VolumeX className="w-5 h-5" style={{ color: '#ff4444' }} />
@@ -70,8 +70,8 @@ const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePau
             className="flex items-center justify-center gap-1 px-3 flex-1"
             style={boxStyle}
           >
-            <span className="font-display text-[11px] font-bold" style={{ color: '#00e5ff' }}>LV</span>
-            <span className="font-display text-[15px] font-black" style={{ color: '#00e5ff' }}>{gameState.level}</span>
+            <span className="font-display text-xs font-bold" style={{ color: '#aabbcc' }}>LV</span>
+            <span className="font-display text-sm text-white font-black">{gameState.level}</span>
           </div>
 
           {/* Coins */}
@@ -79,8 +79,8 @@ const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePau
             className="flex items-center justify-center gap-1 px-3 flex-1"
             style={boxStyle}
           >
-            <span className="flex h-4 w-4 items-center justify-center rounded-full font-bold" style={{ background: '#ffcc33', color: '#493400', fontSize: '10px' }}>₹</span>
-            <span className="font-display text-[15px] font-black" style={{ color: '#ffd24a' }}>
+            <span className="text-sm">🪙</span>
+            <span className="font-display text-sm font-black" style={{ color: '#ffdd44' }}>
               {(persistentCoins ?? 0) + gameState.coins}
             </span>
           </div>
@@ -95,9 +95,9 @@ const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePau
                 key={i}
                 className="w-4 h-4"
                 style={{
-                  color: i < gameState.lives ? '#ff2d3a' : 'rgba(255,255,255,0.12)',
-                  fill: i < gameState.lives ? '#ff2d3a' : 'transparent',
-                  filter: i < gameState.lives ? 'drop-shadow(0 0 4px rgba(255, 40, 60, 0.7))' : 'none',
+                  color: i < gameState.lives ? '#ff3388' : 'rgba(255,255,255,0.15)',
+                  fill: i < gameState.lives ? '#ff3388' : 'transparent',
+                  filter: i < gameState.lives ? 'drop-shadow(0 0 3px rgba(255, 50, 130, 0.5))' : 'none',
                 }}
               />
             ))}
