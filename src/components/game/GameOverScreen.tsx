@@ -74,10 +74,10 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
         </div>
       )}
 
-      <div className="flex gap-4 mt-2">
+      <div className="flex flex-wrap items-center justify-center gap-3 mt-2 px-4 w-full max-w-[360px]">
         <button
           onClick={onRestart}
-          className="flex items-center gap-2 px-6 py-3.5 rounded-xl font-display text-sm font-bold text-white transition-all hover:scale-105 active:scale-95"
+          className="flex items-center gap-2 px-4 py-3 rounded-xl font-display text-sm font-bold text-white transition-all hover:scale-105 active:scale-95"
           style={{
             background: 'linear-gradient(180deg, #00bbcc 0%, #007788 100%)',
             border: '1.5px solid #00ddff',
@@ -90,7 +90,7 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
         
         <button
           onClick={onMainMenu}
-          className="flex items-center gap-2 px-6 py-3.5 rounded-xl font-display text-sm font-bold text-white transition-all hover:scale-105 active:scale-95"
+          className="flex items-center gap-2 px-4 py-3 rounded-xl font-display text-sm font-bold text-white transition-all hover:scale-105 active:scale-95"
           style={{
             background: 'linear-gradient(180deg, #2255bb 0%, #1a3388 100%)',
             border: '1.5px solid #4488dd',
@@ -103,7 +103,7 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
         {onSkipLevel && (
           <button
             onClick={onSkipLevel}
-            className="flex items-center gap-2 px-5 py-3.5 rounded-xl font-display text-sm font-bold text-white transition-all hover:scale-105 active:scale-95"
+            className="flex items-center gap-2 px-4 py-3 rounded-xl font-display text-xs font-bold text-white transition-all hover:scale-105 active:scale-95"
             style={{
               background: 'linear-gradient(180deg, #00cc66 0%, #008844 100%)',
               border: '1.5px solid #33ff99',

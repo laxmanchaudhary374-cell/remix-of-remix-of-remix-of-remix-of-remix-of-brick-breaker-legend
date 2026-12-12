@@ -251,20 +251,6 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
 
   const paddleTargetRef = useRef(GAME_WIDTH / 2 - PADDLE_WIDTH / 2);
 
-  // Tilt control — enabled when the player picks "tilt" in settings
-  useEffect(() => {
-    if (localStorage.getItem('control_mode') !== 'tilt') return;
-    const onOrient = (e: DeviceOrientationEvent) => {
-      if (e.gamma == null) return;
-      const pw = engineRef.current.paddleWidth;
-      const target = GAME_WIDTH / 2 + (e.gamma / 30) * (GAME_WIDTH / 2);
-      const clamped = Math.max(0, Math.min(GAME_WIDTH - pw, target - pw / 2));
-      paddleTargetRef.current = paddleTargetRef.current + (clamped - paddleTargetRef.current) * 0.15;
-    };
-    window.addEventListener('deviceorientation', onOrient);
-    return () => window.removeEventListener('deviceorientation', onOrient);
-  }, []);
-
   const magnetBallsRef = useRef<Set<string>>(new Set());
   const laserAutoFireRef = useRef<NodeJS.Timeout | null>(null);
   const aimAngleRef = useRef<number>(-Math.PI / 2);
@@ -685,7 +671,6 @@ if (isShockRef.current) {
   const handlePointerMove = useCallback((clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    if (localStorage.getItem('control_mode') === 'tilt') return;
     
     const rect = canvas.getBoundingClientRect();
     const scaleX = GAME_WIDTH / rect.width;
@@ -1396,7 +1381,7 @@ setBalls([newBall]);
         // Track ball history for trail effect
         const history = ball.history ? [...ball.history, { x, y }] : [{ x, y }];
         // Keep last 6 positions for trail
-        const trimmedHistory = history.length > 6 ? history.slice(-6) : history;
+        const trimmedHistory = history.length > 12 ? history.slice(-12) : history;
 
         return {
           ...ball,
@@ -2039,29 +2024,30 @@ explosions.forEach(explosion => {
           const hp = cage.hp - damage;
           createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#ffcc33', 5);
 
-          // reflect like a brick: decide from the face the ball hit
+          // same rule as bricks: flip the axis with the smallest overlap
           setBalls(prev => prev.map(b => {
             if (b.id !== ball.id) return b;
-            const cxBall = b.position.x;
-            const cyBall = b.position.y;
             const r = b.radius;
-            const hitTop = cyBall < cage.y + cage.size * 0.35;
-            const hitBottom = cyBall > cage.y + cage.size * 0.65;
-            const hitLeft = cxBall < cage.x + cage.size * 0.35;
-            const hitRight = cxBall > cage.x + cage.size * 0.65;
+            const bx = b.position.x;
+            const by = b.position.y;
+            const overlapLeft = (bx + r) - cage.x;
+            const overlapRight = (cage.x + cage.size) - (bx - r);
+            const overlapTop = (by + r) - cage.y;
+            const overlapBottom = (cage.y + cage.size) - (by - r);
+            const minX = Math.min(overlapLeft, overlapRight);
+            const minY = Math.min(overlapTop, overlapBottom);
             let dx = b.velocity.dx;
             let dy = b.velocity.dy;
-            if (hitTop || hitBottom) {
-              dy = -dy;
-            } else if (hitLeft || hitRight) {
-              dx = -dx;
+            let nx = bx;
+            let ny = by;
+            if (minX < minY) {
+              dx = overlapLeft < overlapRight ? -Math.abs(dx) : Math.abs(dx);
+              nx = overlapLeft < overlapRight ? cage.x - r - 1 : cage.x + cage.size + r + 1;
             } else {
-              dx = -dx;
-              dy = -dy;
+              dy = overlapTop < overlapBottom ? -Math.abs(dy) : Math.abs(dy);
+              ny = overlapTop < overlapBottom ? cage.y - r - 1 : cage.y + cage.size + r + 1;
             }
-            const outY = hitTop ? cage.y - r - 2 : hitBottom ? cage.y + cage.size + r + 2 : cyBall;
-            const outX = hitLeft ? cage.x - r - 2 : hitRight ? cage.x + cage.size + r + 2 : cxBall;
-            return { ...b, velocity: { dx, dy }, position: { x: outX, y: outY } };
+            return { ...b, velocity: { dx, dy }, position: { x: nx, y: ny } };
           }));
 
           if (hp <= 0) {
