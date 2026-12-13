@@ -8,6 +8,33 @@ import paddleImageSrc from '@/assets/paddle_hd.png';
 const paddleImage = new Image();
 paddleImage.src = paddleImageSrc;
 
+let paddleCanvas: HTMLCanvasElement | null = null;
+function getCleanPaddle(): HTMLCanvasElement | null {
+  if (paddleCanvas) return paddleCanvas;
+  if (!paddleImage.complete || paddleImage.naturalWidth === 0) return null;
+
+  const c = document.createElement('canvas');
+  c.width = paddleImage.naturalWidth;
+  c.height = paddleImage.naturalHeight;
+  const cctx = c.getContext('2d');
+  if (!cctx) return null;
+  cctx.drawImage(paddleImage, 0, 0);
+
+  const data = cctx.getImageData(0, 0, c.width, c.height);
+  const d = data.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    const mx = Math.max(r, g, b);
+    const mn = Math.min(r, g, b);
+    if (mx > 232 && (mx - mn) < 20) {
+      d[i + 3] = 0;
+    }
+  }
+  cctx.putImageData(data, 0, 0);
+  paddleCanvas = c;
+  return c;
+}
+
 // Sprite cache for bricks - key is "color_type_width_height_hits_maxHits"
 const brickSpriteCache = new Map<string, HTMLCanvasElement>();
 const MAX_CACHE_SIZE = 200;
@@ -893,9 +920,12 @@ export const drawPremiumPaddle = (
     const drawH = height + 8;
 
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(paddleImage, x, drawY, width, drawH);
-    ctx.globalCompositeOperation = 'source-over';
+    const cleanPaddle = getCleanPaddle();
+    if (cleanPaddle) {
+      ctx.drawImage(cleanPaddle, x, drawY, width, drawH);
+    } else {
+      ctx.drawImage(paddleImage, x, drawY, width, drawH);
+    }
 
     // White light sweeping right -> left, CLIPPED inside the blue core.
     // Core occupies x 16%..84% and y 30%..69% of the sprite.
