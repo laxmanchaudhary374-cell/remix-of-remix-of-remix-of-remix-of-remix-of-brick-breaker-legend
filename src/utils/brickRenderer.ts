@@ -882,70 +882,6 @@ export const drawPremiumPaddle = (
   hasShield: boolean = false,
   isGhost: boolean = false
 ): void => {
-  // ---- Clean reference-style paddle -----------------------------------
-  {
-    const padH = 16;
-    const y0 = y + (height - padH) / 2;
-    const r = padH / 2;
-
-    ctx.save();
-
-    // dark outer edge
-    ctx.beginPath();
-    ctx.roundRect(x - 1, y0 - 1, width + 2, padH + 2, r + 1);
-    ctx.fillStyle = '#2a0c0c';
-    ctx.fill();
-
-    // red end caps
-    ctx.beginPath();
-    ctx.roundRect(x, y0, width, padH, r);
-    ctx.fillStyle = '#c2202a';
-    ctx.fill();
-
-    // silver middle body
-    const midX = x + padH * 0.9;
-    const midW = width - padH * 1.8;
-    const bodyGrad = ctx.createLinearGradient(0, y0, 0, y0 + padH);
-    bodyGrad.addColorStop(0, '#ffffff');
-    bodyGrad.addColorStop(0.45, '#dfe8f2');
-    bodyGrad.addColorStop(1, '#8fa0b4');
-    ctx.beginPath();
-    ctx.roundRect(midX, y0 + 1.5, midW, padH - 3, 3);
-    ctx.fillStyle = bodyGrad;
-    ctx.fill();
-
-    // glowing blue core line
-    const coreY = y0 + padH / 2 - 2;
-    const coreGrad = ctx.createLinearGradient(midX, 0, midX + midW, 0);
-    coreGrad.addColorStop(0, '#0a5fa8');
-    coreGrad.addColorStop(0.5, '#7fe6ff');
-    coreGrad.addColorStop(1, '#0a5fa8');
-    ctx.fillStyle = coreGrad;
-    ctx.fillRect(midX + 4, coreY, midW - 8, 4);
-
-    // white light sweeping right -> left INSIDE the core
-    const t = (performance.now() % 1400) / 1400;
-    const sweepX = midX + 4 + (1 - t) * (midW - 8);
-    const sweepGrad = ctx.createLinearGradient(sweepX - 14, 0, sweepX + 14, 0);
-    sweepGrad.addColorStop(0, 'rgba(255,255,255,0)');
-    sweepGrad.addColorStop(0.5, 'rgba(255,255,255,0.95)');
-    sweepGrad.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(midX + 4, coreY, midW - 8, 4);
-    ctx.clip();
-    ctx.fillStyle = sweepGrad;
-    ctx.fillRect(sweepX - 14, coreY, 28, 4);
-    ctx.restore();
-
-    // top highlight
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.fillRect(midX + 3, y0 + 2.5, midW - 6, 1.5);
-
-    ctx.restore();
-    return;
-  }
-
   ctx.save();
   
   const h = 18;
@@ -1011,6 +947,25 @@ export const drawPremiumPaddle = (
   ctx.roundRect(cx + capR + 6, centerY - 2, width - capR * 2 - 12, 4, 2);
   ctx.fill();
   ctx.shadowBlur = 0;
+
+  // white light sweeping right -> left INSIDE the cyan strip
+  {
+    const stripX = cx + capR + 6;
+    const stripW = width - capR * 2 - 12;
+    const t = (performance.now() % 1400) / 1400;
+    const sweepX = stripX + (1 - t) * stripW;
+    const sweepGrad = ctx.createLinearGradient(sweepX - 16, 0, sweepX + 16, 0);
+    sweepGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    sweepGrad.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+    sweepGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(stripX, centerY - 2, stripW, 4, 2);
+    ctx.clip();
+    ctx.fillStyle = sweepGrad;
+    ctx.fillRect(sweepX - 16, centerY - 2, 32, 4);
+    ctx.restore();
+  }
 
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.fillRect(cx + capR, centerY + h / 2 - 2, width - capR * 2, 2);
