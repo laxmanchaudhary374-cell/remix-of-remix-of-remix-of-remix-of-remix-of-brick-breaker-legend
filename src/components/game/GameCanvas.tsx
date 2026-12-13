@@ -2,6 +2,7 @@
 import { Ball, Brick, Paddle, PowerUp, Particle, GameState, Laser, Coin, Explosion, Plane, LevelCoin } from '@/types/game';
 import { useGameLoop } from '@/hooks/useGameLoop';
 import { levels } from '@/utils/levels/index';
+import { getDeviceDpr } from '@/utils/deviceProfile';
 import {
   GAME_WIDTH,
   GAME_HEIGHT,
@@ -2341,7 +2342,7 @@ explosions.forEach(explosion => {
 
     // Reset transform fully to prevent drift between frames
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const dpr = getDeviceDpr();
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
@@ -3269,9 +3270,7 @@ explosions.forEach(explosion => {
     
         // Preserve the same logical game size while preventing excessive
 // backing-buffer pixels on high-density, lower-performance phones.
-const deviceMem = (navigator as any).deviceMemory as number | undefined;
-const isLowRam = typeof deviceMem === 'number' && deviceMem <= 3;
-const dpr = Math.min(window.devicePixelRatio || 1, isLowRam ? 1 : 1.5);
+const dpr = getDeviceDpr();
 
 
     canvas.width = GAME_WIDTH * dpr;

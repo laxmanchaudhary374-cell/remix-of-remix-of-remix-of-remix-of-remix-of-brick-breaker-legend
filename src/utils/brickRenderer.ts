@@ -3,6 +3,7 @@
 // Uses offscreen canvas caching to avoid recreating gradients every frame
 
 import { Brick, BrickColor, BrickType } from '@/types/game';
+import { getDeviceDpr } from '@/utils/deviceProfile';
 
 // Sprite cache for bricks - key is "color_type_width_height_hits_maxHits"
 const brickSpriteCache = new Map<string, HTMLCanvasElement>();
@@ -23,7 +24,7 @@ function getCachedBrickSprite(
     if (firstKey) brickSpriteCache.delete(firstKey);
   }
   
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = getDeviceDpr();
   const offscreen = document.createElement('canvas');
   offscreen.width = (Math.ceil(width) + 4) * dpr;
   offscreen.height = (Math.ceil(height) + 4) * dpr;
