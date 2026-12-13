@@ -3,37 +3,6 @@
 // Uses offscreen canvas caching to avoid recreating gradients every frame
 
 import { Brick, BrickColor, BrickType } from '@/types/game';
-import paddleImageSrc from '@/assets/paddle_hd.png';
-
-const paddleImage = new Image();
-paddleImage.src = paddleImageSrc;
-
-let paddleCanvas: HTMLCanvasElement | null = null;
-function getCleanPaddle(): HTMLCanvasElement | null {
-  if (paddleCanvas) return paddleCanvas;
-  if (!paddleImage.complete || paddleImage.naturalWidth === 0) return null;
-
-  const c = document.createElement('canvas');
-  c.width = paddleImage.naturalWidth;
-  c.height = paddleImage.naturalHeight;
-  const cctx = c.getContext('2d');
-  if (!cctx) return null;
-  cctx.drawImage(paddleImage, 0, 0);
-
-  const data = cctx.getImageData(0, 0, c.width, c.height);
-  const d = data.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], g = d[i + 1], b = d[i + 2];
-    const mx = Math.max(r, g, b);
-    const mn = Math.min(r, g, b);
-    if (mx > 232 && (mx - mn) < 20) {
-      d[i + 3] = 0;
-    }
-  }
-  cctx.putImageData(data, 0, 0);
-  paddleCanvas = c;
-  return c;
-}
 
 // Sprite cache for bricks - key is "color_type_width_height_hits_maxHits"
 const brickSpriteCache = new Map<string, HTMLCanvasElement>();
@@ -913,45 +882,69 @@ export const drawPremiumPaddle = (
   hasShield: boolean = false,
   isGhost: boolean = false
 ): void => {
-  // ---- HD sprite path -------------------------------------------------
-  if (paddleImage.complete && paddleImage.naturalWidth > 0) {
-    // Fill the SAME box as the drawn paddle, so it is not thin.
-    const drawY = y - 4;
-    const drawH = height + 8;
+  // ---- Clean reference-style paddle -----------------------------------
+  {
+    const padH = 16;
+    const y0 = y + (height - padH) / 2;
+    const r = padH / 2;
 
     ctx.save();
-    const cleanPaddle = getCleanPaddle();
-    if (cleanPaddle) {
-      ctx.drawImage(cleanPaddle, x, drawY, width, drawH);
-    } else {
-      ctx.drawImage(paddleImage, x, drawY, width, drawH);
-    }
 
-    // White light sweeping right -> left, CLIPPED inside the blue core.
-    // Core occupies x 16%..84% and y 30%..69% of the sprite.
-    const coreX = x + width * 0.16;
-    const coreY = drawY + drawH * 0.30;
-    const coreW = width * 0.68;
-    const coreH = drawH * 0.39;
-
+    // dark outer edge
     ctx.beginPath();
-    ctx.rect(coreX, coreY, coreW, coreH);
-    ctx.clip();
+    ctx.roundRect(x - 1, y0 - 1, width + 2, padH + 2, r + 1);
+    ctx.fillStyle = '#2a0c0c';
+    ctx.fill();
 
-    const t = (performance.now() % 1500) / 1500;
-    const sweepX = coreX + coreW - t * coreW;
-    const grad = ctx.createLinearGradient(sweepX - 26, 0, sweepX + 26, 0);
-    grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(0.5, 'rgba(255,255,255,0.95)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = grad;
-    ctx.fillRect(sweepX - 26, coreY, 52, coreH);
+    // red end caps
+    ctx.beginPath();
+    ctx.roundRect(x, y0, width, padH, r);
+    ctx.fillStyle = '#c2202a';
+    ctx.fill();
+
+    // silver middle body
+    const midX = x + padH * 0.9;
+    const midW = width - padH * 1.8;
+    const bodyGrad = ctx.createLinearGradient(0, y0, 0, y0 + padH);
+    bodyGrad.addColorStop(0, '#ffffff');
+    bodyGrad.addColorStop(0.45, '#dfe8f2');
+    bodyGrad.addColorStop(1, '#8fa0b4');
+    ctx.beginPath();
+    ctx.roundRect(midX, y0 + 1.5, midW, padH - 3, 3);
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    // glowing blue core line
+    const coreY = y0 + padH / 2 - 2;
+    const coreGrad = ctx.createLinearGradient(midX, 0, midX + midW, 0);
+    coreGrad.addColorStop(0, '#0a5fa8');
+    coreGrad.addColorStop(0.5, '#7fe6ff');
+    coreGrad.addColorStop(1, '#0a5fa8');
+    ctx.fillStyle = coreGrad;
+    ctx.fillRect(midX + 4, coreY, midW - 8, 4);
+
+    // white light sweeping right -> left INSIDE the core
+    const t = (performance.now() % 1400) / 1400;
+    const sweepX = midX + 4 + (1 - t) * (midW - 8);
+    const sweepGrad = ctx.createLinearGradient(sweepX - 14, 0, sweepX + 14, 0);
+    sweepGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    sweepGrad.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+    sweepGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(midX + 4, coreY, midW - 8, 4);
+    ctx.clip();
+    ctx.fillStyle = sweepGrad;
+    ctx.fillRect(sweepX - 14, coreY, 28, 4);
     ctx.restore();
 
+    // top highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(midX + 3, y0 + 2.5, midW - 6, 1.5);
+
+    ctx.restore();
     return;
   }
-  // ---- fallback (original drawing) ------------------------------------
 
   ctx.save();
   

@@ -61,7 +61,7 @@ import shipGold from '@/assets/ship_gold.png';
 import shipOrange from '@/assets/ship_orange.png';
 import shipCyan from '@/assets/ship_cyan.png';
 import shipDark from '@/assets/ship_dark.png';
-import shipPink from '@/assets/ship_pink.png';
+import shipSilver from '@/assets/ship_silver.png';
 import cageMonkey from '@/assets/cage_monkey.png';
 import cageDog from '@/assets/cage_dog.png';
 import cagePanda from '@/assets/cage_panda.png';
@@ -69,42 +69,13 @@ import cageRabbit from '@/assets/cage_rabbit.png';
 import cageCat from '@/assets/cage_cat.png';
 const SHIP_SPRITES = [
   shipRed, shipGreen, shipPurple, shipGold,
-  shipOrange, shipCyan, shipDark, shipPink,
+  shipOrange, shipCyan, shipDark, shipSilver,
 ];
 const shipImages = SHIP_SPRITES.map((src) => {
   const img = new Image();
   img.src = src;
   return img;
 });
-// Removes a near-white background from a sprite once, and caches the result.
-const stripWhiteCache: (HTMLCanvasElement | null)[] = [];
-function stripWhiteBackground(img: HTMLImageElement, cacheIndex: number): HTMLCanvasElement | null {
-  const cached = stripWhiteCache[cacheIndex];
-  if (cached) return cached;
-  if (!img.complete || img.naturalWidth === 0) return null;
-
-  const c = document.createElement('canvas');
-  c.width = img.naturalWidth;
-  c.height = img.naturalHeight;
-  const cctx = c.getContext('2d');
-  if (!cctx) return null;
-  cctx.drawImage(img, 0, 0);
-
-  const data = cctx.getImageData(0, 0, c.width, c.height);
-  const d = data.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], g = d[i + 1], b = d[i + 2];
-    const mx = Math.max(r, g, b);
-    const mn = Math.min(r, g, b);
-    // near-white and colourless -> transparent
-    if (mx > 232 && (mx - mn) < 20) {
-      d[i + 3] = 0;
-    }
-  }
-  cctx.putImageData(data, 0, 0);
-  stripWhiteCache[cacheIndex] = c;
-  return c;
-}
 const cageImage = new Image();
 cageImage.src = cageMonkey;
 const CAGE_SPRITES = [cageMonkey, cageDog, cagePanda, cageRabbit, cageCat];
@@ -3050,13 +3021,7 @@ explosions.forEach(explosion => {
           ctx.shadowColor = 'rgba(120,220,255,0.55)';
           ctx.shadowBlur = 12;
         }
-        const spriteIndex = (ship.sprite ?? 0) % shipImages.length;
-        const cleaned = stripWhiteBackground(img, spriteIndex);
-        if (cleaned) {
-          ctx.drawImage(cleaned, dx, dy, dw, dh);
-        } else {
-          ctx.drawImage(img, dx, dy, dw, dh);
-        }
+        ctx.drawImage(img, dx, dy, dw, dh);
 
         // light: white (3 hp) → red (2 hp) → blinking red (1 hp)
         const lit = Math.floor(gameTime * 8) % 2 === 0;
