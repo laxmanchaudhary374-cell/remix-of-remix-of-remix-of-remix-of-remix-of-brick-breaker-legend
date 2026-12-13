@@ -11,9 +11,12 @@ import { useEffect, useRef } from 'react';
 export const useGameLoop = (
   callback: (deltaTime: number) => void,
   isRunning: boolean,
+  onFrame?: () => void,
 ) => {
   const callbackRef = useRef(callback);
   callbackRef.current = callback;
+  const frameRef = useRef(onFrame);
+  frameRef.current = onFrame;
 
   useEffect(() => {
     if (!isRunning) return;
@@ -64,6 +67,9 @@ export const useGameLoop = (
       if (steps >= MAX_STEPS && accumulatedTime > STEP_MS) {
         accumulatedTime = 0;
       }
+
+      // Draw exactly once per animation frame, after all physics steps.
+      frameRef.current?.();
     };
 
     animationFrame = requestAnimationFrame(animate);

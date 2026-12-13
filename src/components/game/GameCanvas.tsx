@@ -2299,11 +2299,10 @@ explosions.forEach(explosion => {
         // Check if level is complete (all bricks destroyed)
     checkLevelComplete();
 
-    // Draw the frame synchronously with the physics we just computed.
-    renderRef.current();
+    // Rendering is handled once per animation frame by useGameLoop.
   }, [gameState.score, gameState.level, createParticles, destroyBrick, onScoreChange, onLevelComplete, onGameOver, setGameState, triggerScreenShake, handleExplosion, checkLevelComplete, fireLaser, isMonster]);
 
-  useGameLoop(gameLoop, gameState.status === 'playing');
+  useGameLoop(gameLoop, gameState.status === 'playing', () => renderRef.current());
 
   // ---- Single render path -------------------------------------------------
   // The complete drawing body lives here and reads the SAME authoritative refs
