@@ -109,4 +109,4 @@ const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePau
   );
 };
 
-export default GameUI;
+export default React.memo(GameUI);

@@ -1029,6 +1029,27 @@ export const drawPremiumPaddle = (
 };
   
 
+// Pre-rendered ball sprites: rebuilt only when radius or mode changes.
+const ballSpriteCache = new Map<string, HTMLCanvasElement>();
+
+function getBallSprite(radius: number, isFireball: boolean, isBigBall: boolean, draw: (c: CanvasRenderingContext2D, cx: number, cy: number) => void): HTMLCanvasElement {
+  const key = `${radius}_${isFireball ? 1 : 0}_${isBigBall ? 1 : 0}`;
+  const hit = ballSpriteCache.get(key);
+  if (hit) return hit;
+
+  const pad = Math.ceil(radius * 2);
+  const size = Math.ceil((radius + pad) * 2);
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const cctx = c.getContext('2d')!;
+  draw(cctx, size / 2, size / 2);
+  ballSpriteCache.set(key, c);
+  return c;
+}
+
+let renderingBallSprite = false;
+
 export const drawPremiumBall = (
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -1037,6 +1058,16 @@ export const drawPremiumBall = (
   isFireball: boolean = false,
   isBigBall: boolean = false
 ): void => {
+  if (!renderingBallSprite) {
+    renderingBallSprite = true;
+    const sprite = getBallSprite(radius, isFireball, isBigBall, (cctx, cx, cy) => {
+      drawPremiumBall(cctx, cx, cy, radius, isFireball, isBigBall);
+    });
+    renderingBallSprite = false;
+    ctx.drawImage(sprite, x - sprite.width / 2, y - sprite.height / 2);
+    return;
+  }
+
   ctx.save();
   
   if (isFireball) {

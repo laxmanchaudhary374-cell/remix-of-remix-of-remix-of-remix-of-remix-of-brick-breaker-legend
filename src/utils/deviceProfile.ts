@@ -2,7 +2,14 @@
 
 export const isLowRamDevice = (): boolean => {
   const mem = (navigator as any).deviceMemory as number | undefined;
-  return typeof mem === 'number' && mem <= 3;
+  if (typeof mem === 'number') return mem <= 3;
+
+  // Android WebView often does not expose deviceMemory.
+  // Fall back to conservative signals: high DPR + small screen usually means
+  // a budget phone with a weak GPU.
+  const dpr = window.devicePixelRatio || 1;
+  const shortSide = Math.min(window.innerWidth, window.innerHeight);
+  return dpr >= 2.75 && shortSide <= 420;
 };
 
 export const getDeviceDpr = (): number => {

@@ -823,6 +823,9 @@ if (isShockRef.current) {
 
 
   // Game loop
+  const scoreRef = useRef(gameState.score);
+  scoreRef.current = gameState.score;
+
   const gameLoop = useCallback((deltaTime: number) => {
     if (document.hidden) return;
 const nextGameTime = gameTimeRef.current + deltaTime;
@@ -1569,7 +1572,7 @@ setLasers(prevLasers => {
                   const newHits = b.hits - 1;
                   if (newHits <= 0) {
                     const score = destroyBrick(b);
-                    if (score) onScoreChange(gameState.score + score);
+                    if (score) onScoreChange(scoreRef.current + score);
                     laserDestroyedBrick = true;
                     return { ...b, hits: 0, destroyed: true };
                   }
@@ -1742,7 +1745,7 @@ explosions.forEach(explosion => {
       });
 
       if (scoreToAdd > 0) {
-        onScoreChange(gameState.score + Math.round(scoreToAdd));
+        onScoreChange(scoreRef.current + Math.round(scoreToAdd));
       }
 
       return updatedBricks;
@@ -2243,7 +2246,7 @@ explosions.forEach(explosion => {
         // Ships no longer shoot bullets - they are just obstacles to destroy
 
         if (scoreToAdd > 0) {
-          onScoreChange(gameState.score + scoreToAdd);
+          onScoreChange(scoreRef.current + scoreToAdd);
         }
 
         // Remove destroyed ships (keep for a frame to render explosion)
@@ -2301,7 +2304,7 @@ explosions.forEach(explosion => {
     checkLevelComplete();
 
     // Rendering is handled once per animation frame by useGameLoop.
-  }, [gameState.score, gameState.level, createParticles, destroyBrick, onScoreChange, onLevelComplete, onGameOver, setGameState, triggerScreenShake, handleExplosion, checkLevelComplete, fireLaser, isMonster]);
+  }, [gameState.level, createParticles, destroyBrick, onScoreChange, onLevelComplete, onGameOver, setGameState, triggerScreenShake, handleExplosion, checkLevelComplete, fireLaser, isMonster]);
 
   useGameLoop(gameLoop, gameState.status === 'playing', () => renderRef.current());
 
