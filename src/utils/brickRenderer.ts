@@ -574,7 +574,8 @@ export const drawPremiumBrick = (
   const isAnimated = type === 'ghost' || type === 'rainbow' || type === 'moving';
   
   if (!isAnimated) {
-    const cacheKey = `${color}_${type}_${width}_${height}_${hits}_${maxHits}`;
+    const spriteDpr = getDeviceDpr();
+    const cacheKey = `${color}_${type}_${width}_${height}_${hits}_${maxHits}_dpr${spriteDpr}`;
     const sprite = getCachedBrickSprite(cacheKey, width, height, (offCtx) => {
       // Draw the brick at origin (0,0) on the offscreen canvas
       const material = getMaterialType(color, type);

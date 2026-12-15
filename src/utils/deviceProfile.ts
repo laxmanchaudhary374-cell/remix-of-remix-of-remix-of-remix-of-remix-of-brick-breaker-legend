@@ -2,17 +2,22 @@
 
 export const isLowRamDevice = (): boolean => {
   const mem = (navigator as any).deviceMemory as number | undefined;
+
+  // Use actual reported memory when the platform exposes it.
   if (typeof mem === 'number') return mem <= 3;
 
   // Android WebView often does not expose deviceMemory.
-  // Fall back to conservative signals: high DPR + small screen usually means
-  // a budget phone with a weak GPU.
-  const dpr = window.devicePixelRatio || 1;
-  const shortSide = Math.min(window.innerWidth, window.innerHeight);
-  return dpr >= 2.75 && shortSide <= 420;
+  // Fall back to CPU core count instead of screen size or pixel density.
+  const cores = navigator.hardwareConcurrency || 8;
+  return cores <= 4;
 };
 
 export const getDeviceDpr = (): number => {
   const base = window.devicePixelRatio || 1;
-  return Math.min(base, isLowRamDevice() ? 1 : 1.5);
+
+  // Low-end devices: keep 1x so the game stays smooth.
+  // Other devices: render at up to 2x for sharper bricks and sprites.
+  const maxDpr = isLowRamDevice() ? 1 : 2;
+
+  return Math.min(base, maxDpr);
 };
