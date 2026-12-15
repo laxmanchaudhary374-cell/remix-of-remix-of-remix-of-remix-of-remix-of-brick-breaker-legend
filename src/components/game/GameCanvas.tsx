@@ -2,7 +2,7 @@
 import { Ball, Brick, Paddle, PowerUp, Particle, GameState, Laser, Coin, Explosion, Plane, LevelCoin } from '@/types/game';
 import { useGameLoop } from '@/hooks/useGameLoop';
 import { levels } from '@/utils/levels/index';
-import { getDeviceDpr } from '@/utils/deviceProfile';
+import { getDeviceDpr, isLowRamDevice } from '@/utils/deviceProfile';
 import {
   GAME_WIDTH,
   GAME_HEIGHT,
@@ -3185,7 +3185,7 @@ explosions.forEach(explosion => {
                 // Draw balls with premium 3D rendering
     balls.forEach(ball => {
       // Light ball trail — simple circles with alpha
-      const lowRamDevice = typeof (navigator as any).deviceMemory === 'number' && (navigator as any).deviceMemory <= 3;
+      const lowRamDevice = isLowRamDevice();
       if (!lowRamDevice && ball.history && ball.history.length > 1) {
         const hist = ball.history;
         for (let i = 0; i < hist.length - 1; i++) {
@@ -3216,8 +3216,8 @@ explosions.forEach(explosion => {
           const len = ball.radius + 8 + Math.sin(gameTime * 10 + i) * 4;
           ctx.beginPath();
           ctx.moveTo(ball.position.x, ball.position.y);
-          const midX = ball.position.x + Math.cos(angle) * len * 0.5 + (Math.random() - 0.5) * 6;
-          const midY = ball.position.y + Math.sin(angle) * len * 0.5 + (Math.random() - 0.5) * 6;
+          const midX = ball.position.x + Math.cos(angle) * len * 0.5 + Math.sin(gameTime * 7 + i * 12.3) * 3;
+          const midY = ball.position.y + Math.sin(angle) * len * 0.5 + Math.cos(gameTime * 8 + i * 9.7) * 3;
           ctx.lineTo(midX, midY);
           ctx.lineTo(ball.position.x + Math.cos(angle) * len, ball.position.y + Math.sin(angle) * len);
           ctx.stroke();

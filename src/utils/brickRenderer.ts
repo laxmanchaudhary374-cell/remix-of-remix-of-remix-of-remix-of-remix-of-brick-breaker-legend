@@ -1025,33 +1025,73 @@ export const drawPremiumPaddle = (
     ctx.stroke();
     ctx.shadowBlur = 0;
   }
+
+  // Additional premium chrome bevel and edge reflections.
+  const bodyLeft = x + capR;
+  const bodyWidth = width - capR * 2;
+
+  ctx.strokeStyle = 'rgba(220, 245, 255, 0.85)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(bodyLeft, centerY - h / 2, bodyWidth, h, 4);
+  ctx.stroke();
+
+  const reflection = ctx.createLinearGradient(bodyLeft, centerY - h / 2, bodyLeft, centerY);
+  reflection.addColorStop(0, 'rgba(255,255,255,0.85)');
+  reflection.addColorStop(1, 'rgba(255,255,255,0)');
+
+  ctx.fillStyle = reflection;
+  ctx.beginPath();
+  ctx.roundRect(bodyLeft + 3, centerY - h / 2 + 1, bodyWidth - 6, h * 0.4, 3);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.beginPath();
+  ctx.arc(x + capR, centerY, 1.5, 0, Math.PI * 2);
+  ctx.arc(x + width - capR, centerY, 1.5, 0, Math.PI * 2);
+  ctx.fill();
   
   ctx.restore();
 };
   
 
-// Pre-rendered ball sprites: rebuilt only when radius or mode changes.
+// HD ball sprite cache: DPR-aware, bounded, no recursive drawing.
 const ballSpriteCache = new Map<string, HTMLCanvasElement>();
+const MAX_BALL_SPRITES = 48;
 
-function getBallSprite(radius: number, isFireball: boolean, isBigBall: boolean, draw: (c: CanvasRenderingContext2D, cx: number, cy: number) => void): HTMLCanvasElement {
-  const key = `${radius}_${isFireball ? 1 : 0}_${isBigBall ? 1 : 0}`;
-  const hit = ballSpriteCache.get(key);
-  if (hit) return hit;
+function getBallSprite(
+  radius: number,
+  isFireball: boolean,
+  isBigBall: boolean,
+  draw: (ctx: CanvasRenderingContext2D, cx: number, cy: number) => void
+): HTMLCanvasElement {
+  const dpr = getDeviceDpr();
+  const logicalSize = Math.ceil((radius + Math.ceil(radius * 2)) * 2);
+  const key = `${radius}_${isFireball ? 1 : 0}_${isBigBall ? 1 : 0}_${dpr}`;
 
-  const pad = Math.ceil(radius * 2);
-  const size = Math.ceil((radius + pad) * 2);
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const cctx = c.getContext('2d')!;
-  draw(cctx, size / 2, size / 2);
-  ballSpriteCache.set(key, c);
-  return c;
+  const cached = ballSpriteCache.get(key);
+  if (cached) return cached;
+
+  if (ballSpriteCache.size >= MAX_BALL_SPRITES) {
+    const oldestKey = ballSpriteCache.keys().next().value;
+    if (oldestKey !== undefined) ballSpriteCache.delete(oldestKey);
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(logicalSize * dpr);
+  canvas.height = Math.ceil(logicalSize * dpr);
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  ctx.scale(dpr, dpr);
+  draw(ctx, logicalSize / 2, logicalSize / 2);
+
+  ballSpriteCache.set(key, canvas);
+  return canvas;
 }
 
-let renderingBallSprite = false;
-
-export const drawPremiumBall = (
+const drawPremiumBallDirect = (
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -1059,16 +1099,6 @@ export const drawPremiumBall = (
   isFireball: boolean = false,
   isBigBall: boolean = false
 ): void => {
-  if (!renderingBallSprite) {
-    renderingBallSprite = true;
-    const sprite = getBallSprite(radius, isFireball, isBigBall, (cctx, cx, cy) => {
-      drawPremiumBall(cctx, cx, cy, radius, isFireball, isBigBall);
-    });
-    renderingBallSprite = false;
-    ctx.drawImage(sprite, x - sprite.width / 2, y - sprite.height / 2);
-    return;
-  }
-
   ctx.save();
   
   if (isFireball) {
@@ -1264,4 +1294,22 @@ export const drawPremiumBall = (
   }
   
   ctx.restore();
+};
+
+// Public cached ball renderer.
+export const drawPremiumBall = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  isFireball: boolean = false,
+  isBigBall: boolean = false
+): void => {
+  const logicalSize = Math.ceil((radius + Math.ceil(radius * 2)) * 2);
+
+  const sprite = getBallSprite(radius, isFireball, isBigBall, (spriteCtx, cx, cy) => {
+    drawPremiumBallDirect(spriteCtx, cx, cy, radius, isFireball, isBigBall);
+  });
+
+  ctx.drawImage(sprite, x - logicalSize / 2, y - logicalSize / 2, logicalSize, logicalSize);
 };

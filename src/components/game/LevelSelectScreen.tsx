@@ -76,28 +76,26 @@ const LevelButton: React.FC<{
       <div
         className="relative flex items-center justify-center rounded-full transition-all duration-300"
         style={{
-          width: '50px',
-          height: '50px',
+          width: '54px',
+          height: '54px',
           background: isUnlocked
             ? isCurrent
-              ? `radial-gradient(circle at 40% 35%, ${zoneColor}, #004422)`
+              ? `linear-gradient(145deg, ${zoneColor}, #063b55 55%, #071525)`
               : isCompleted
-                ? `radial-gradient(circle at 40% 35%, ${zoneColor}aa, #112244)`
-                : `radial-gradient(circle at 40% 35%, #335577, #112233)`
-            : 'radial-gradient(circle at 40% 35%, #1a2233, #0a1122)',
+                ? `linear-gradient(145deg, ${zoneColor}dd, #142c49 60%, #08172a)`
+                : 'linear-gradient(145deg, #405d7b, #172b43 60%, #091525)'
+            : 'linear-gradient(145deg, #273346, #101827)',
           border: isUnlocked
             ? isCurrent
-              ? `3px solid #00ff88`
-              : `2px solid ${zoneColor}66`
-            : '2px solid #1a2233',
+              ? '2px solid #00f0ff'
+              : `2px solid ${zoneColor}bb`
+            : '2px solid #344052',
           boxShadow: isUnlocked
             ? isCurrent
-              ? `0 0 15px rgba(0, 255, 100, 0.5), inset 0 -3px 8px rgba(0,0,0,0.4)`
-              : isCompleted
-                ? `0 0 8px ${zoneColor}33, inset 0 -3px 8px rgba(0,0,0,0.4)`
-                : `inset 0 -3px 8px rgba(0,0,0,0.4)`
-            : 'inset 0 -3px 8px rgba(0,0,0,0.5)',
-          opacity: isUnlocked ? 1 : 0.4,
+              ? '0 0 16px rgba(0,230,255,0.55), inset 0 2px 5px rgba(255,255,255,0.3), inset 0 -5px 8px rgba(0,0,0,0.5)'
+              : 'inset 0 2px 5px rgba(255,255,255,0.2), inset 0 -5px 8px rgba(0,0,0,0.5), 0 3px 8px rgba(0,0,0,0.35)'
+            : 'inset 0 -4px 8px rgba(0,0,0,0.6)',
+          opacity: isUnlocked ? 1 : 0.55,
         }}
       >
         {isUnlocked ? (
