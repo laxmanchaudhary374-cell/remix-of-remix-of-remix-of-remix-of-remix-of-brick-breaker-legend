@@ -885,175 +885,169 @@ export const drawPremiumPaddle = (
   isGhost: boolean = false
 ): void => {
   ctx.save();
-  
+
   const h = 18;
-  const capR = 10;
-  const cx = x;
+  const capR = Math.min(10, height / 2, width * 0.12);
   const centerY = y + height / 2;
-  
-  // Red left cap with gradient (3D look)
-  const leftCapGrad = ctx.createRadialGradient(cx + capR - 2, centerY - 2, 1, cx + capR, centerY, capR);
-  leftCapGrad.addColorStop(0, '#ff4444');
-  leftCapGrad.addColorStop(0.5, '#cc1100');
-  leftCapGrad.addColorStop(1, '#880000');
+  const bodyX = x + capR;
+  const bodyW = width - capR * 2;
+
+  // Outer energy glow
+  ctx.shadowColor = isGhost ? '#b58cff' : '#00eaff';
+  ctx.shadowBlur = isGhost ? 8 : 12;
+
+  // Main metallic body
+  const body = ctx.createLinearGradient(0, centerY - h / 2, 0, centerY + h / 2);
+  body.addColorStop(0, '#ffffff');
+  body.addColorStop(0.12, '#dffaff');
+  body.addColorStop(0.28, '#829eaf');
+  body.addColorStop(0.52, '#354d62');
+  body.addColorStop(0.78, '#182b40');
+  body.addColorStop(1, '#07121f');
+
+  ctx.fillStyle = body;
   ctx.beginPath();
-  ctx.arc(cx + capR, centerY, capR, 0, Math.PI * 2);
-  ctx.fillStyle = leftCapGrad;
-  ctx.fill();
-  // Cap highlight
-  ctx.beginPath();
-  ctx.arc(cx + capR - 2, centerY - 3, 3, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 180, 180, 0.6)';
-  ctx.fill();
-  
-  // Red right cap with gradient (3D look)
-  const rightCapGrad = ctx.createRadialGradient(cx + width - capR - 2, centerY - 2, 1, cx + width - capR, centerY, capR);
-  rightCapGrad.addColorStop(0, '#ff4444');
-  rightCapGrad.addColorStop(0.5, '#cc1100');
-  rightCapGrad.addColorStop(1, '#880000');
-  ctx.beginPath();
-  ctx.arc(cx + width - capR, centerY, capR, 0, Math.PI * 2);
-  ctx.fillStyle = rightCapGrad;
-  ctx.fill();
-  // Cap highlight
-  ctx.beginPath();
-  ctx.arc(cx + width - capR - 2, centerY - 3, 3, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 180, 180, 0.6)';
-  ctx.fill();
-  
-    // Chrome/silver middle body
-  const bodyGrad = ctx.createLinearGradient(cx + capR, centerY - h / 2, cx + capR, centerY + h / 2);
-  bodyGrad.addColorStop(0, '#ffffff');
-  bodyGrad.addColorStop(0.2, '#e8eef5');
-  bodyGrad.addColorStop(0.45, '#b8c4d0');
-  bodyGrad.addColorStop(0.7, '#8a96a4');
-  bodyGrad.addColorStop(1, '#5a6570');
-  ctx.fillStyle = bodyGrad;
-  ctx.beginPath();
-  ctx.roundRect(cx + capR - 1, centerY - h / 2, width - capR * 2 + 2, h, 4);
+  ctx.roundRect(bodyX, centerY - h / 2, bodyW, h, 5);
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.fillRect(cx + capR, centerY - h / 2 + 1, width - capR * 2, 2.5);
+  ctx.shadowBlur = 0;
 
-  const cyanGrad = ctx.createLinearGradient(cx + capR, centerY, cx + width - capR, centerY);
-  cyanGrad.addColorStop(0, 'rgba(0, 220, 255, 0.25)');
-  cyanGrad.addColorStop(0.2, 'rgba(0, 255, 255, 0.95)');
-  cyanGrad.addColorStop(0.5, 'rgba(200, 255, 255, 1)');
-  cyanGrad.addColorStop(0.8, 'rgba(0, 255, 255, 0.95)');
-  cyanGrad.addColorStop(1, 'rgba(0, 220, 255, 0.25)');
-  ctx.shadowColor = 'rgba(0, 255, 255, 0.8)';
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = cyanGrad;
+  // Dark recessed energy channel
+  ctx.fillStyle = '#071a2a';
   ctx.beginPath();
-  ctx.roundRect(cx + capR + 6, centerY - 2, width - capR * 2 - 12, 4, 2);
+  ctx.roundRect(bodyX + 4, centerY - 5, bodyW - 8, 10, 4);
+  ctx.fill();
+
+  // Cyan energy core
+  const energy = ctx.createLinearGradient(0, centerY - 4, 0, centerY + 4);
+  energy.addColorStop(0, '#ffffff');
+  energy.addColorStop(0.25, '#b8ffff');
+  energy.addColorStop(0.5, '#00eaff');
+  energy.addColorStop(1, '#007bce');
+
+  ctx.shadowColor = '#00eaff';
+  ctx.shadowBlur = 9;
+  ctx.fillStyle = energy;
+  ctx.beginPath();
+  ctx.roundRect(bodyX + 7, centerY - 2.5, bodyW - 14, 5, 2.5);
   ctx.fill();
   ctx.shadowBlur = 0;
 
-  // white light sweeping right -> left INSIDE the cyan strip
+  // White light sweeping right -> left inside the energy core
   {
-    const stripX = cx + capR + 6;
-    const stripW = width - capR * 2 - 12;
-    const t = (performance.now() % 1400) / 1400;
-    const sweepX = stripX + (1 - t) * stripW;
-    const sweepGrad = ctx.createLinearGradient(sweepX - 16, 0, sweepX + 16, 0);
-    sweepGrad.addColorStop(0, 'rgba(255,255,255,0)');
-    sweepGrad.addColorStop(0.5, 'rgba(255,255,255,0.95)');
-    sweepGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    const coreX = bodyX + 7;
+    const coreW = bodyW - 14;
+    const t = (performance.now() % 1500) / 1500;
+    const sweepX = coreX + (1 - t) * coreW;
+    const sweep = ctx.createLinearGradient(sweepX - 16, 0, sweepX + 16, 0);
+    sweep.addColorStop(0, 'rgba(255,255,255,0)');
+    sweep.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+    sweep.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(stripX, centerY - 2, stripW, 4, 2);
+    ctx.roundRect(coreX, centerY - 2.5, coreW, 5, 2.5);
     ctx.clip();
-    ctx.fillStyle = sweepGrad;
-    ctx.fillRect(sweepX - 16, centerY - 2, 32, 4);
+    ctx.fillStyle = sweep;
+    ctx.fillRect(sweepX - 16, centerY - 2.5, 32, 5);
     ctx.restore();
   }
 
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.fillRect(cx + capR, centerY + h / 2 - 2, width - capR * 2, 2);
-  
-  // Laser turrets
-  if (hasLaser) {
-    const turretW = 8;
-    const turretH = 12;
-    const turret1X = x + width * 0.25 - turretW / 2;
-    const turret2X = x + width * 0.75 - turretW / 2;
-    
-    [turret1X, turret2X].forEach(tx => {
-      const tTop = centerY - h / 2;
-      // Turret base
-      const tGrad = ctx.createLinearGradient(tx, tTop - turretH, tx, tTop);
-      tGrad.addColorStop(0, 'hsl(210, 10%, 85%)');
-      tGrad.addColorStop(0.5, 'hsl(210, 8%, 70%)');
-      tGrad.addColorStop(1, 'hsl(215, 6%, 55%)');
-      ctx.fillStyle = tGrad;
-      ctx.beginPath();
-      ctx.roundRect(tx, tTop - turretH, turretW, turretH + 2, [2, 2, 0, 0]);
-      ctx.fill();
-      // Barrel
-      ctx.fillStyle = 'hsl(210, 5%, 50%)';
-      ctx.fillRect(tx + turretW / 2 - 1.5, tTop - turretH - 3, 3, 5);
-      // Rings
-      ctx.strokeStyle = 'hsl(210, 5%, 60%)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(tx, tTop - turretH + 3);
-      ctx.lineTo(tx + turretW, tTop - turretH + 3);
-      ctx.moveTo(tx, tTop - turretH + 7);
-      ctx.lineTo(tx + turretW, tTop - turretH + 7);
-      ctx.stroke();
-    });
-  }
-  
-  // Ghost effect - emoji floating ABOVE paddle
-  if (isGhost) {
-    ctx.font = 'bold 18px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const bobY = Math.sin(Date.now() / 300) * 3;
-    ctx.fillText('👻', x + width / 2, centerY - h / 2 - 14 + bobY);
-  }
-  
-  // Shield glow
-  if (hasShield) {
-    ctx.shadowColor = 'hsla(200, 100%, 60%, 0.8)';
-    ctx.shadowBlur = 15;
-    ctx.strokeStyle = 'hsla(200, 100%, 70%, 0.8)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(x - 2, centerY - h / 2 - 2, width + 4, h + 4, h / 2 + 2);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-  }
-
-  // Additional premium chrome bevel and edge reflections.
-  const bodyLeft = x + capR;
-  const bodyWidth = width - capR * 2;
-
-  ctx.strokeStyle = 'rgba(220, 245, 255, 0.85)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.roundRect(bodyLeft, centerY - h / 2, bodyWidth, h, 4);
-  ctx.stroke();
-
-  const reflection = ctx.createLinearGradient(bodyLeft, centerY - h / 2, bodyLeft, centerY);
-  reflection.addColorStop(0, 'rgba(255,255,255,0.85)');
+  // Top chrome reflection
+  const reflection = ctx.createLinearGradient(0, centerY - h / 2, 0, centerY);
+  reflection.addColorStop(0, 'rgba(255,255,255,0.95)');
   reflection.addColorStop(1, 'rgba(255,255,255,0)');
 
   ctx.fillStyle = reflection;
   ctx.beginPath();
-  ctx.roundRect(bodyLeft + 3, centerY - h / 2 + 1, bodyWidth - 6, h * 0.4, 3);
+  ctx.roundRect(bodyX + 2, centerY - h / 2 + 1, bodyW - 4, 6, 3);
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  // Metallic outer bevel
+  ctx.strokeStyle = 'rgba(220,250,255,0.9)';
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.arc(x + capR, centerY, 1.5, 0, Math.PI * 2);
-  ctx.arc(x + width - capR, centerY, 1.5, 0, Math.PI * 2);
-  ctx.fill();
-  
+  ctx.roundRect(bodyX, centerY - h / 2, bodyW, h, 5);
+  ctx.stroke();
+
+  // Red metallic end caps
+  const drawCap = (cx: number) => {
+    const cap = ctx.createRadialGradient(cx - 3, centerY - 4, 1, cx, centerY, capR);
+    cap.addColorStop(0, '#fff0ee');
+    cap.addColorStop(0.18, '#ff7777');
+    cap.addColorStop(0.5, '#e51d35');
+    cap.addColorStop(0.82, '#8d1027');
+    cap.addColorStop(1, '#390817');
+
+    ctx.fillStyle = cap;
+    ctx.beginPath();
+    ctx.arc(cx, centerY, capR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffaaaa';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 2, centerY - 4, capR * 0.3, capR * 0.16, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  drawCap(x + capR);
+  drawCap(x + width - capR);
+
+  // Laser turrets
+  if (hasLaser) {
+    [x + width * 0.25, x + width * 0.75].forEach(tx => {
+      const turret = ctx.createLinearGradient(tx - 4, centerY - 25, tx + 4, centerY - 8);
+      turret.addColorStop(0, '#ffffff');
+      turret.addColorStop(0.35, '#8eeeff');
+      turret.addColorStop(1, '#164b78');
+
+      ctx.fillStyle = turret;
+      ctx.beginPath();
+      ctx.roundRect(tx - 4, centerY - 25, 8, 14, 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#00f6ff';
+      ctx.fillRect(tx - 1.5, centerY - 28, 3, 5);
+    });
+  }
+
+  // Magnet field
+  if (hasMagnet) {
+    ctx.strokeStyle = 'rgba(120,160,255,0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(x + width / 2, centerY - 2, width * 0.56, 15, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Shield
+  if (hasShield) {
+    ctx.shadowColor = '#00cfff';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = 'rgba(80,225,255,0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x - 3, centerY - h / 2 - 4, width + 6, h + 8, 10);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // Ghost appearance
+  if (isGhost) {
+    ctx.globalAlpha = 0.65;
+    ctx.strokeStyle = '#c5a5ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bodyX, centerY - h / 2, bodyW, h, 5);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
   ctx.restore();
 };
-  
 
 // HD ball sprite cache: DPR-aware, bounded, no recursive drawing.
 const ballSpriteCache = new Map<string, HTMLCanvasElement>();
@@ -1100,199 +1094,130 @@ const drawPremiumBallDirect = (
   isBigBall: boolean = false
 ): void => {
   ctx.save();
-  
+
+  const r = radius;
+
   if (isFireball) {
-    // Fireball effect - glowing powerful orange/fire ball
-    ctx.shadowColor = 'rgba(255, 100, 0, 0.8)';
-    ctx.shadowBlur = 15;
-    
-    // Fire trail effect
-    const outerGrad = ctx.createRadialGradient(x + radius * 0.3, y + radius * 0.3, 0, x, y, radius * 1.5);
-    outerGrad.addColorStop(0, 'hsl(50, 100%, 90%)');
-    outerGrad.addColorStop(0.3, 'hsl(35, 100%, 60%)');
-    outerGrad.addColorStop(0.6, 'hsl(20, 100%, 50%)');
-    outerGrad.addColorStop(1, 'hsla(0, 100%, 40%, 0)');
-    
-    ctx.fillStyle = outerGrad;
+    const corona = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 1.45);
+    corona.addColorStop(0, 'rgba(255,255,180,0.95)');
+    corona.addColorStop(0.35, 'rgba(255,170,20,0.8)');
+    corona.addColorStop(0.7, 'rgba(255,65,0,0.45)');
+    corona.addColorStop(1, 'rgba(180,0,0,0)');
+
+    ctx.fillStyle = corona;
     ctx.beginPath();
-    ctx.arc(x, y, radius * 1.3, 0, Math.PI * 2);
-    ctx.fill();
-    
-    // Inner bright core
-    const coreGrad = ctx.createRadialGradient(x - radius * 0.2, y - radius * 0.2, 0, x, y, radius);
-    coreGrad.addColorStop(0, 'hsl(50, 100%, 95%)');
-    coreGrad.addColorStop(0.4, 'hsl(40, 100%, 70%)');
-    coreGrad.addColorStop(1, 'hsl(25, 100%, 55%)');
-    
-    ctx.fillStyle = coreGrad;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
     ctx.fill();
 
-  } else if (isBigBall) {
-    // Big ball - pure HD steel/chrome appearance (same as normal ball but bigger with stronger glow)
-    ctx.shadowColor = 'rgba(150, 180, 220, 0.6)';
-    ctx.shadowBlur = 20;
-    
-    // Drop shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.beginPath();
-    ctx.arc(x + 3, y + 3, radius, 0, Math.PI * 2);
-    ctx.fill();
-    
-    // Main metallic gradient (steel gray - HD quality)
-    const steelGrad = ctx.createRadialGradient(
-      x - radius * 0.4, y - radius * 0.4, 0,
-      x, y, radius
-    );
-    steelGrad.addColorStop(0, 'hsl(210, 20%, 98%)');   // Very bright highlight
-    steelGrad.addColorStop(0.1, 'hsl(210, 15%, 90%)'); // Light steel
-    steelGrad.addColorStop(0.3, 'hsl(215, 12%, 70%)'); // Mid light steel
-    steelGrad.addColorStop(0.5, 'hsl(218, 14%, 55%)'); // Mid steel
-    steelGrad.addColorStop(0.7, 'hsl(220, 16%, 42%)'); // Dark steel
-    steelGrad.addColorStop(1, 'hsl(225, 22%, 28%)');   // Edge shadow
-    
-    ctx.fillStyle = steelGrad;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-    
-    ctx.shadowBlur = 0;
-    
-    // Chrome reflection band (horizontal highlight)
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.clip();
-    
-    const reflectGrad = ctx.createLinearGradient(x - radius, y - radius * 0.3, x + radius, y - radius * 0.1);
-    reflectGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    reflectGrad.addColorStop(0.2, 'rgba(255, 255, 255, 0.5)');
-    reflectGrad.addColorStop(0.4, 'rgba(255, 255, 255, 0.75)');
-    reflectGrad.addColorStop(0.6, 'rgba(255, 255, 255, 0.75)');
-    reflectGrad.addColorStop(0.8, 'rgba(255, 255, 255, 0.5)');
-    reflectGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    
-    ctx.fillStyle = reflectGrad;
-    ctx.fillRect(x - radius, y - radius * 0.5, radius * 2, radius * 0.55);
+    ctx.translate(x, y);
+
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2;
+      ctx.save();
+      ctx.rotate(angle);
+
+      const flame = ctx.createLinearGradient(0, -r * 0.5, 0, -r * 1.5);
+      flame.addColorStop(0, '#fff7a0');
+      flame.addColorStop(0.35, '#ffb020');
+      flame.addColorStop(0.75, '#ff4a08');
+      flame.addColorStop(1, 'rgba(190,20,0,0)');
+
+      ctx.fillStyle = flame;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.3, -r * 0.65);
+      ctx.quadraticCurveTo(-r * 0.48, -r * 1.1, -r * 0.05, -r * 1.45);
+      ctx.quadraticCurveTo(r * 0.12, -r * 1.05, r * 0.3, -r * 0.65);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
     ctx.restore();
-    
-    // Main highlight (top-left bright spot)
-    const highlightGrad = ctx.createRadialGradient(
-      x - radius * 0.35, y - radius * 0.35, 0,
-      x - radius * 0.35, y - radius * 0.35, radius * 0.5
-    );
-    highlightGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    highlightGrad.addColorStop(0.25, 'rgba(255, 255, 255, 0.8)');
-    highlightGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.3)');
-    highlightGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    
-    ctx.fillStyle = highlightGrad;
+
+    const core = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.05, x, y, r);
+    core.addColorStop(0, '#ffffff');
+    core.addColorStop(0.18, '#fffcc0');
+    core.addColorStop(0.42, '#ffe34a');
+    core.addColorStop(0.72, '#ff8b12');
+    core.addColorStop(1, '#b92b08');
+
+    ctx.fillStyle = core;
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.arc(x, y, r * 0.88, 0, Math.PI * 2);
     ctx.fill();
-    
-    // Secondary small highlight (adds depth)
-    const secondaryHighlight = ctx.createRadialGradient(
-      x + radius * 0.3, y + radius * 0.4, 0,
-      x + radius * 0.3, y + radius * 0.4, radius * 0.3
-    );
-    secondaryHighlight.addColorStop(0, 'rgba(200, 215, 230, 0.5)');
-    secondaryHighlight.addColorStop(1, 'rgba(200, 215, 230, 0)');
-    
-    ctx.fillStyle = secondaryHighlight;
+
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.ellipse(x - r * 0.28, y - r * 0.35, r * 0.2, r * 0.12, -0.5, 0, Math.PI * 2);
     ctx.fill();
-                        } else {
-    // Shiny steel/chrome ball
-    
-    // Drop shadow
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 3;
-    
-    // Main metallic gradient (steel gray)
-    const steelGrad = ctx.createRadialGradient(
-      x - radius * 0.4, y - radius * 0.4, 0,
-      x, y, radius
-    );
-        steelGrad.addColorStop(0, 'hsl(210, 20%, 100%)');
-    steelGrad.addColorStop(0.12, 'hsl(210, 15%, 88%)');
-    steelGrad.addColorStop(0.35, 'hsl(215, 12%, 65%)');
-    steelGrad.addColorStop(0.65, 'hsl(220, 15%, 42%)');
-    steelGrad.addColorStop(1, 'hsl(225, 25%, 22%)');
-    
-    ctx.fillStyle = steelGrad;
+
+  } else {
+    ctx.shadowColor = isBigBall ? 'rgba(90,190,255,0.8)' : 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = isBigBall ? 13 : 6;
+    ctx.shadowOffsetY = 2;
+
+    const steel = ctx.createRadialGradient(x - r * 0.38, y - r * 0.4, r * 0.03, x, y, r);
+    steel.addColorStop(0, '#ffffff');
+    steel.addColorStop(0.12, '#f5fdff');
+    steel.addColorStop(0.28, '#c9e0eb');
+    steel.addColorStop(0.48, '#829eae');
+    steel.addColorStop(0.68, '#435c70');
+    steel.addColorStop(0.86, '#24384d');
+    steel.addColorStop(1, '#101a2a');
+
+    ctx.fillStyle = steel;
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.arc(x, y, r * 0.96, 0, Math.PI * 2);
     ctx.fill();
-    
+
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
-    
-    // Chrome reflection band (horizontal highlight)
+
     ctx.save();
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.arc(x, y, r * 0.96, 0, Math.PI * 2);
     ctx.clip();
-    
-    const reflectGrad = ctx.createLinearGradient(x - radius, y - radius * 0.3, x + radius, y - radius * 0.1);
-    reflectGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    reflectGrad.addColorStop(0.3, 'rgba(255, 255, 255, 0.4)');
-    reflectGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.6)');
-    reflectGrad.addColorStop(0.7, 'rgba(255, 255, 255, 0.4)');
-    reflectGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    
-    ctx.fillStyle = reflectGrad;
-    ctx.fillRect(x - radius, y - radius * 0.5, radius * 2, radius * 0.6);
+
+    const band = ctx.createLinearGradient(x, y - r * 0.48, x, y + r * 0.12);
+    band.addColorStop(0, 'rgba(255,255,255,0)');
+    band.addColorStop(0.25, 'rgba(255,255,255,0.8)');
+    band.addColorStop(0.48, 'rgba(220,250,255,0.35)');
+    band.addColorStop(1, 'rgba(255,255,255,0)');
+
+    ctx.fillStyle = band;
+    ctx.fillRect(x - r, y - r * 0.5, r * 2, r * 0.75);
+
+    const highlight = ctx.createRadialGradient(x - r * 0.35, y - r * 0.38, 0, x - r * 0.35, y - r * 0.38, r * 0.55);
+    highlight.addColorStop(0, 'rgba(255,255,255,0.98)');
+    highlight.addColorStop(0.25, 'rgba(255,255,255,0.65)');
+    highlight.addColorStop(1, 'rgba(255,255,255,0)');
+
+    ctx.fillStyle = highlight;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+    const blueReflection = ctx.createRadialGradient(x + r * 0.5, y + r * 0.4, 0, x + r * 0.5, y + r * 0.4, r * 0.75);
+    blueReflection.addColorStop(0, 'rgba(0,220,255,0.4)');
+    blueReflection.addColorStop(1, 'rgba(0,100,255,0)');
+
+    ctx.fillStyle = blueReflection;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
     ctx.restore();
-    
-    // Main highlight (top-left bright spot)
-    const highlightGrad = ctx.createRadialGradient(
-      x - radius * 0.35, y - radius * 0.35, 0,
-      x - radius * 0.35, y - radius * 0.35, radius * 0.45
-    );
-    highlightGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-    highlightGrad.addColorStop(0.3, 'rgba(255, 255, 255, 0.6)');
-    highlightGrad.addColorStop(0.6, 'rgba(255, 255, 255, 0.2)');
-    highlightGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    
-    ctx.fillStyle = highlightGrad;
+
+    ctx.strokeStyle = 'rgba(230,250,255,0.7)';
+    ctx.lineWidth = Math.max(0.7, r * 0.07);
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-    
-    // Secondary small highlight (adds depth)
-    const secondaryHighlight = ctx.createRadialGradient(
-      x + radius * 0.3, y + radius * 0.4, 0,
-      x + radius * 0.3, y + radius * 0.4, radius * 0.25
-    );
-    secondaryHighlight.addColorStop(0, 'rgba(200, 210, 220, 0.4)');
-    secondaryHighlight.addColorStop(1, 'rgba(200, 210, 220, 0)');
-    
-    ctx.fillStyle = secondaryHighlight;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-    
-    // Chrome rim highlight
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(x, y, radius - 0.5, -Math.PI * 0.8, -Math.PI * 0.2);
+    ctx.arc(x, y, r * 0.94, 0, Math.PI * 2);
     ctx.stroke();
-    
-    // Subtle blue tint glow (steel reflection)
-    ctx.shadowColor = 'hsla(210, 50%, 70%, 0.4)';
-    ctx.shadowBlur = 10;
-    ctx.strokeStyle = 'hsla(210, 30%, 70%, 0.3)';
-    ctx.lineWidth = 1.5;
+
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.ellipse(x - r * 0.38, y - r * 0.4, r * 0.12, r * 0.07, -0.5, 0, Math.PI * 2);
+    ctx.fill();
   }
-  
+
   ctx.restore();
 };
 
