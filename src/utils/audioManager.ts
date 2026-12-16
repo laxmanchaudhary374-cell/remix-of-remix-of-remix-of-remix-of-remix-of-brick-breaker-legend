@@ -21,6 +21,7 @@ class AudioManager {
   private _savedVolume: number = 1;
 
   private bossMode = false;
+  private bossLevel = 10;
   private bossPulse: number | null = null;
 
   async init(): Promise<void> {
@@ -344,7 +345,8 @@ startMonsterMusic(): void {
     this.musicGain.gain.value = this.bossMode ? 0 : this._musicVolume;
   }
 
-  setBossMode(on: boolean): void {
+  setBossMode(on: boolean, level: number = 10): void {
+    this.bossLevel = level;
     if (this.bossMode === on) return;
     this.bossMode = on;
 
@@ -362,7 +364,16 @@ startMonsterMusic(): void {
       // Dramatic entrance roar when boss mode starts
       this.playMonsterRoar();
 
-      const motif = [73.4, 87.3, 98.0, 110.0, 130.8, 110.0, 98.0, 87.3];
+      const bossThemes = [
+        [55, 65.4, 73.4, 82.4, 98, 82.4, 73.4, 65.4],
+        [65.4, 77.8, 92.5, 110, 130.8, 110, 92.5, 77.8],
+        [49, 58.3, 69.3, 82.4, 98, 82.4, 69.3, 58.3],
+        [73.4, 87.3, 103.8, 123.5, 146.8, 123.5, 103.8, 87.3],
+        [41.2, 55, 65.4, 73.4, 87.3, 73.4, 65.4, 55],
+      ];
+
+      const themeIndex = Math.floor((this.bossLevel / 10 - 1)) % bossThemes.length;
+      const motif = bossThemes[Math.abs(themeIndex)];
       let step = 0;
       this.bossPulse = window.setInterval(() => {
         if (!this.audioContext || this._masterVolume === 0 || document.hidden) return;

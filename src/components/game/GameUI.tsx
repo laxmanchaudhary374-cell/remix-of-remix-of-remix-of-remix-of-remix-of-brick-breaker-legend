@@ -36,10 +36,10 @@ const GameUI: React.FC<GameUIProps> = ({
   const panelStyle: React.CSSProperties = {
     height: '40px',
     minWidth: 0,
-    borderRadius: '9px',
-    background: 'linear-gradient(160deg, rgba(29,53,72,0.96), rgba(4,13,27,0.98))',
-    border: '1px solid rgba(125,218,240,0.58)',
-    boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.16), 0 2px 7px rgba(0,0,0,0.35)',
+    borderRadius: '8px',
+    background: 'linear-gradient(180deg, rgba(20,38,58,0.96), rgba(5,13,27,0.98))',
+    border: '1px solid rgba(105,190,220,0.38)',
+    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 5px rgba(0,0,0,0.28)',
   };
 
   const valueStyle: React.CSSProperties = {
@@ -49,13 +49,14 @@ const GameUI: React.FC<GameUIProps> = ({
     color: '#f4fbff',
     lineHeight: 1,
     whiteSpace: 'nowrap',
+    textShadow: '0 0 5px rgba(70,220,255,0.22)',
   };
 
   const labelStyle: React.CSSProperties = {
     fontSize: '8px',
     fontWeight: 800,
-    letterSpacing: '0.5px',
-    color: '#8db6c8',
+    letterSpacing: '0.7px',
+    color: '#8caec2',
     lineHeight: 1,
   };
 

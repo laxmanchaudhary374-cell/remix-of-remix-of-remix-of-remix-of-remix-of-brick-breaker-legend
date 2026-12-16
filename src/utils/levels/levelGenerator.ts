@@ -1129,13 +1129,8 @@ const getPatternType = (level: number): PatternType => {
     return 'star';
   }
   
-  // Levels 11+: structured, designed layouts dominate.
-  // 70% pro engine (frames/tunnels/arches/towers/windows/...),
-  // 20% curated grid patterns, 10% hand-made classic shapes.
-  const cyclePos = (level - 11);
-  const mod = cyclePos % 10;
-  if (mod < 7) return 'pro';
-  if (mod < 9) return 'grid';
+  // Levels 11+: use the curated grid pattern collection.
+  return 'grid';
 
   const shapePatterns: PatternType[] = [
     'complex_heart', 'complex_spaceship', 'complex_star', 'maze_complex',
@@ -1287,7 +1282,7 @@ case 'ring': bricks = generateRingPattern(level, params); break;
     }
     case 'grid': {
       // Use one of 530 grid patterns, indexed by level, quality-checked
-      const idx = (level - 11) % GRID_PATTERNS.length;
+      const idx = (level - 11) % 100;
       const gridShape = GRID_PATTERNS[idx] || GRID_PATTERNS[0];
       const good = ensureGoodPattern(
         level,

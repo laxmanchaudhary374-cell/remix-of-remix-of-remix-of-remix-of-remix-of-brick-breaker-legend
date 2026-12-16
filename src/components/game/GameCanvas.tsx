@@ -191,6 +191,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const [ballsRef, setBalls] = useRefState<Ball[]>([]);
   const [bricksRef, setBricks] = useRefState<Brick[]>([]);
   const [powerUpsRef, setPowerUps] = useRefState<PowerUp[]>([]);
+  const powerUpsDroppedThisLevelRef = useRef(0);
   const gameTimeRef = useRef(0);
   const lastHudSecondRef = useRef(-1);
   const particleCountRef = useRef(0);
@@ -388,7 +389,7 @@ setBricks(newBricks);
       setMonsterHp({ current: 0, max: 0 });
     }
     levelStartTimeRef.current = performance.now();
-    audioManager.setBossMode(isMonsterLevel(gameState.level));
+    audioManager.setBossMode(isMonsterLevel(gameState.level), gameState.level);
 
     const baseBallSpeed = level.ballSpeed;
     setBallSpeed(baseBallSpeed);
@@ -398,6 +399,7 @@ setBricks(newBricks);
     // =====================================================
     setMonsterFires([]);
     monsterFireCdRef.current = 2.2;
+    powerUpsDroppedThisLevelRef.current = 0;
     setPowerUps([]);
     setLasers([]);
     setCoins([]);
@@ -658,8 +660,14 @@ if (isShockRef.current) {
         setCoins(prev => [...prev, coin]);
       }
     }
-    if (shouldDropPowerUp() && brick.type !== 'coin' && Math.random() < 0.75) {
+    if (
+      powerUpsDroppedThisLevelRef.current < 7 &&
+      shouldDropPowerUp() &&
+      brick.type !== 'coin' &&
+      Math.random() < 0.75
+    ) {
       const powerUp = createPowerUp(brick.x + brick.width / 2, brick.y + brick.height);
+      powerUpsDroppedThisLevelRef.current += 1;
       setPowerUps(prev => [...prev, powerUp]);
       setLastPowerUpTime(gameTimeRef.current);
     }
@@ -3108,6 +3116,72 @@ explosions.forEach(explosion => {
         const bob = Math.sin(gameTime * 3) * 2.5;
         const shake = cage.hp <= 3 ? Math.sin(gameTime * 40) * 1.5 : 0;
                 const cageImg = cageImages[(cage.sprite ?? 0) % cageImages.length];
+        // Futuristic alien containment frame
+        const frameX = cx - 4 + shake;
+        const frameY = cy - 5 + bob;
+        const frameW = cs + 8;
+        const frameH = ch + 10;
+
+        ctx.save();
+
+        ctx.shadowColor = '#00eaff';
+        ctx.shadowBlur = 10;
+        ctx.strokeStyle = 'rgba(0,234,255,0.9)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(frameX, frameY, frameW, frameH);
+
+        ctx.shadowBlur = 0;
+
+        const rail = ctx.createLinearGradient(frameX, frameY, frameX, frameY + 8);
+        rail.addColorStop(0, '#d9faff');
+        rail.addColorStop(0.35, '#52758c');
+        rail.addColorStop(1, '#101c2c');
+
+        ctx.fillStyle = rail;
+        ctx.fillRect(frameX, frameY, frameW, 7);
+        ctx.fillRect(frameX, frameY + frameH - 7, frameW, 7);
+
+        ctx.strokeStyle = 'rgba(170,235,255,0.95)';
+        ctx.lineWidth = 2;
+
+        for (let i = 0; i <= 4; i++) {
+          const barX = frameX + 5 + (frameW - 10) * (i / 4);
+          ctx.beginPath();
+          ctx.moveTo(barX, frameY + 7);
+          ctx.lineTo(barX, frameY + frameH - 7);
+          ctx.stroke();
+        }
+
+        const locks = [
+          [frameX + 3, frameY + 3],
+          [frameX + frameW - 3, frameY + 3],
+          [frameX + 3, frameY + frameH - 3],
+          [frameX + frameW - 3, frameY + frameH - 3],
+        ];
+
+        ctx.fillStyle = cage.hp <= 3 ? '#ff3344' : '#00eaff';
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 7;
+
+        locks.forEach(([lockX, lockY]) => {
+          ctx.beginPath();
+          ctx.arc(lockX, lockY, 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.shadowBlur = 0;
+
+        if (cage.hp <= 6) {
+          ctx.strokeStyle = 'rgba(255,90,70,0.9)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(frameX + frameW * 0.25, frameY + 9);
+          ctx.lineTo(frameX + frameW * 0.4, frameY + 22);
+          ctx.lineTo(frameX + frameW * 0.32, frameY + 34);
+          ctx.stroke();
+        }
+
+        ctx.restore();
         if (cageImg && cageImg.complete && cageImg.naturalWidth > 0) {
           ctx.drawImage(cageImg, cx + shake, cy - (ch - cs) * 0.5 + bob, cs, ch);
         } else {
