@@ -34,29 +34,29 @@ const GameUI: React.FC<GameUIProps> = ({
   };
 
   const panelStyle: React.CSSProperties = {
-    height: '40px',
+    height: '46px',
     minWidth: 0,
-    borderRadius: '8px',
-    background: 'linear-gradient(180deg, rgba(20,38,58,0.96), rgba(5,13,27,0.98))',
-    border: '1px solid rgba(105,190,220,0.38)',
-    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 5px rgba(0,0,0,0.28)',
+    borderRadius: '10px',
+    background: 'linear-gradient(180deg, #203d59 0%, #0b192b 48%, #050c18 100%)',
+    border: '1px solid rgba(112,220,255,0.65)',
+    boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.2), 0 3px 8px rgba(0,0,0,0.45)',
   };
 
   const valueStyle: React.CSSProperties = {
-    fontFamily: 'inherit',
-    fontSize: '12px',
+    fontFamily: 'Orbitron, sans-serif',
+    fontSize: '14px',
     fontWeight: 900,
-    color: '#f4fbff',
+    color: '#ffffff',
     lineHeight: 1,
     whiteSpace: 'nowrap',
-    textShadow: '0 0 5px rgba(70,220,255,0.22)',
+    textShadow: '0 0 8px rgba(0,230,255,0.45)',
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: '8px',
-    fontWeight: 800,
-    letterSpacing: '0.7px',
-    color: '#8caec2',
+    fontSize: '9px',
+    fontWeight: 900,
+    letterSpacing: '1px',
+    color: '#8edcf3',
     lineHeight: 1,
   };
 

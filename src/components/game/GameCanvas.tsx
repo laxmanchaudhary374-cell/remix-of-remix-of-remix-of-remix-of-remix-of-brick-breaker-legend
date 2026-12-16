@@ -629,12 +629,18 @@ lastHudSecondRef.current = -1;
     const combo = comboRef.current;
     const scoreValue = brick.maxHits * 10 * (1 + combo * 0.1);
     
-    const brickMaterial =
-      brick.color === 'cyan' ? 'ice' :
-      brick.color === 'yellow' || brick.color === 'gold' ? 'wood' :
-      'stone';
+    const materialByColor: Record<string, 'ice' | 'wood' | 'metal' | 'copper' | 'glass' | 'diamond'> = {
+      cyan: 'ice',
+      yellow: 'wood',
+      gold: 'wood',
+      purple: 'metal',
+      orange: 'copper',
+      red: 'copper',
+      green: 'glass',
+      magenta: 'diamond',
+    };
 
-    audioManager.playBrickDestroy(brickMaterial);
+    audioManager.playBrickDestroy(materialByColor[brick.color] ?? 'metal');
 if (isShockRef.current) {
   audioManager.playElectricZap();
 }
@@ -1820,8 +1826,9 @@ explosions.forEach(explosion => {
         ) {
           switch (powerUp.type) {
             case 'widen':
-              setPaddle(prev => ({ ...prev, width: Math.min(150, prev.width + 30) }));
-              setTimeout(() => setPaddle(prev => ({ ...prev, width: PADDLE_WIDTH })), 10000);
+              widenEndTimeRef.current = gameTime + 10;
+              setPaddle(prev => ({ ...prev, width: 150 }));
+              audioManager.playPaddleExpand();
               break;
             case 'shrink':
               setPaddle(prev => ({ ...prev, width: Math.max(40, prev.width - 20) }));
@@ -3093,122 +3100,124 @@ explosions.forEach(explosion => {
       ctx.restore();
     }
 
-        // ---- Draw cage with animal ----
-    if (cage) {
-      const cx = cage.x;
-      const cy = cage.y;
-      const cs = cage.size;
-      if (!cage.freed) {
-        ctx.save();
-        const ch = cs * 1.3;
+        // ---- Alien animal containment chamber ----
+        if (cage) {
+          const cx = cage.x;
+          const cy = cage.y;
+          const cs = cage.size;
+          const ch = cs * 1.3;
 
-        // red energy bar: 10 dots above the cage, one disappears per hit
-        for (let i = 0; i < 10; i++) {
-          const on = i < cage.hp;
-          ctx.beginPath();
-          ctx.arc(cx + 3 + i * (cs / 10), cy - 10, 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = on ? '#ff3344' : 'rgba(255,80,90,0.18)';
-          if (on) { ctx.shadowColor = '#ff2233'; ctx.shadowBlur = 6; }
-          ctx.fill();
-          ctx.shadowBlur = 0;
+          if (!cage.freed) {
+            ctx.save();
+
+            const shake = cage.hp <= 3 ? Math.sin(gameTime * 45) * 2 : 0;
+            const bob = Math.sin(gameTime * 2.8) * 2;
+            const frameX = cx - 7 + shake;
+            const frameY = cy - 5 + bob;
+            const frameW = cs + 14;
+            const frameH = ch + 10;
+
+            const field = ctx.createLinearGradient(frameX, frameY, frameX, frameY + frameH);
+            field.addColorStop(0, 'rgba(0,230,255,0.16)');
+            field.addColorStop(0.5, 'rgba(30,90,150,0.08)');
+            field.addColorStop(1, 'rgba(0,230,255,0.2)');
+
+            ctx.fillStyle = field;
+            ctx.fillRect(frameX + 5, frameY + 5, frameW - 10, frameH - 10);
+
+            const animal = cageImages[(cage.sprite ?? 0) % cageImages.length];
+
+            if (animal && animal.complete && animal.naturalWidth > 0) {
+              const animalBob = Math.sin(gameTime * 3.2) * 2;
+              ctx.save();
+              ctx.globalAlpha = 0.96;
+              ctx.drawImage(animal, frameX + 10, frameY + 9 + animalBob, frameW - 20, frameH - 18);
+              ctx.restore();
+            }
+
+            const metal = ctx.createLinearGradient(frameX, frameY, frameX + frameW, frameY);
+            metal.addColorStop(0, '#071a2a');
+            metal.addColorStop(0.3, '#a5c8d9');
+            metal.addColorStop(0.5, '#304c63');
+            metal.addColorStop(0.8, '#a5c8d9');
+            metal.addColorStop(1, '#071a2a');
+
+            ctx.strokeStyle = metal;
+            ctx.lineWidth = 5;
+            ctx.strokeRect(frameX, frameY, frameW, frameH);
+
+            ctx.strokeStyle = cage.hp <= 3 ? '#ff4358' : '#00eaff';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = ctx.strokeStyle;
+            ctx.shadowBlur = 7;
+
+            for (let i = 0; i < 5; i++) {
+              const barX = frameX + 7 + i * ((frameW - 14) / 4);
+              ctx.beginPath();
+              ctx.moveTo(barX, frameY + 7);
+              ctx.lineTo(barX, frameY + frameH - 7);
+              ctx.stroke();
+            }
+
+            ctx.shadowBlur = 0;
+
+            const corners = [
+              [frameX, frameY],
+              [frameX + frameW, frameY],
+              [frameX, frameY + frameH],
+              [frameX + frameW, frameY + frameH],
+            ];
+
+            corners.forEach(([px, py]) => {
+              ctx.fillStyle = cage.hp <= 3 ? '#ff344f' : '#00eaff';
+              ctx.shadowColor = ctx.fillStyle;
+              ctx.shadowBlur = 8;
+              ctx.beginPath();
+              ctx.arc(px, py, 4, 0, Math.PI * 2);
+              ctx.fill();
+            });
+
+            ctx.shadowBlur = 0;
+
+            if (cage.hp <= 6) {
+              ctx.strokeStyle = 'rgba(255,75,80,0.95)';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(frameX + frameW * 0.7, frameY + 8);
+              ctx.lineTo(frameX + frameW * 0.58, frameY + 24);
+              ctx.lineTo(frameX + frameW * 0.75, frameY + 35);
+              ctx.stroke();
+            }
+
+            const segmentGap = 2;
+            const segmentWidth = (frameW - 10 - segmentGap * 9) / 10;
+
+            for (let i = 0; i < 10; i++) {
+              ctx.fillStyle = i < cage.hp ? '#ff4058' : 'rgba(255,255,255,0.15)';
+              ctx.fillRect(frameX + 5 + i * (segmentWidth + segmentGap), frameY - 9, segmentWidth, 4);
+            }
+
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = '#00eaff';
+            ctx.shadowBlur = 7;
+            ctx.fillText(gameTime % 4 < 2 ? 'HELP ME!' : 'SAVE ME!', cx + cs / 2, frameY - 15);
+            ctx.shadowBlur = 0;
+            ctx.textAlign = 'start';
+
+            ctx.restore();
+          } else if (gameTime - (cage.freedAt || 0) < 2) {
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 15px sans-serif';
+            ctx.fillStyle = '#66ff99';
+            ctx.shadowColor = '#00ff88';
+            ctx.shadowBlur = 12;
+            ctx.fillText('ANIMAL SAVED!', cx + cs / 2, cy - 15);
+            ctx.restore();
+          }
         }
-
-        const bob = Math.sin(gameTime * 3) * 2.5;
-        const shake = cage.hp <= 3 ? Math.sin(gameTime * 40) * 1.5 : 0;
-                const cageImg = cageImages[(cage.sprite ?? 0) % cageImages.length];
-        // Futuristic alien containment frame
-        const frameX = cx - 4 + shake;
-        const frameY = cy - 5 + bob;
-        const frameW = cs + 8;
-        const frameH = ch + 10;
-
-        ctx.save();
-
-        ctx.shadowColor = '#00eaff';
-        ctx.shadowBlur = 10;
-        ctx.strokeStyle = 'rgba(0,234,255,0.9)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(frameX, frameY, frameW, frameH);
-
-        ctx.shadowBlur = 0;
-
-        const rail = ctx.createLinearGradient(frameX, frameY, frameX, frameY + 8);
-        rail.addColorStop(0, '#d9faff');
-        rail.addColorStop(0.35, '#52758c');
-        rail.addColorStop(1, '#101c2c');
-
-        ctx.fillStyle = rail;
-        ctx.fillRect(frameX, frameY, frameW, 7);
-        ctx.fillRect(frameX, frameY + frameH - 7, frameW, 7);
-
-        ctx.strokeStyle = 'rgba(170,235,255,0.95)';
-        ctx.lineWidth = 2;
-
-        for (let i = 0; i <= 4; i++) {
-          const barX = frameX + 5 + (frameW - 10) * (i / 4);
-          ctx.beginPath();
-          ctx.moveTo(barX, frameY + 7);
-          ctx.lineTo(barX, frameY + frameH - 7);
-          ctx.stroke();
-        }
-
-        const locks = [
-          [frameX + 3, frameY + 3],
-          [frameX + frameW - 3, frameY + 3],
-          [frameX + 3, frameY + frameH - 3],
-          [frameX + frameW - 3, frameY + frameH - 3],
-        ];
-
-        ctx.fillStyle = cage.hp <= 3 ? '#ff3344' : '#00eaff';
-        ctx.shadowColor = ctx.fillStyle;
-        ctx.shadowBlur = 7;
-
-        locks.forEach(([lockX, lockY]) => {
-          ctx.beginPath();
-          ctx.arc(lockX, lockY, 3, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        ctx.shadowBlur = 0;
-
-        if (cage.hp <= 6) {
-          ctx.strokeStyle = 'rgba(255,90,70,0.9)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(frameX + frameW * 0.25, frameY + 9);
-          ctx.lineTo(frameX + frameW * 0.4, frameY + 22);
-          ctx.lineTo(frameX + frameW * 0.32, frameY + 34);
-          ctx.stroke();
-        }
-
-        ctx.restore();
-        if (cageImg && cageImg.complete && cageImg.naturalWidth > 0) {
-          ctx.drawImage(cageImg, cx + shake, cy - (ch - cs) * 0.5 + bob, cs, ch);
-        } else {
-          ctx.strokeStyle = '#cfdbe6';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(cx, cy, cs, cs);
-        }
-
-        // "Help me!" for 2 seconds out of every 6
-        if (gameTime % 6 < 2) {
-          ctx.fillStyle = 'rgba(255,255,255,0.95)';
-          ctx.font = 'bold 11px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('Help me!', cx + cs / 2, cy - 20);
-          ctx.textAlign = 'start';
-        }
-        ctx.restore();
-      } else if (gameTime - (cage.freedAt || 0) < 1.5) {
-        ctx.save();
-        ctx.fillStyle = '#66ff88';
-        ctx.font = 'bold 13px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('SAVED!', cx + cs / 2, cy - 12);
-        ctx.textAlign = 'start';
-        ctx.restore();
-      }
-    }
 
       // ---- Draw alien bullets (fireballs) ----
     for (const bullet of alienBullets) {

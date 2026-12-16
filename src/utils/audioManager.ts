@@ -125,6 +125,14 @@ class AudioManager {
     this.playSynth(600, 0.06, 'sine', true, 10);
   }
 
+  playPaddleExpand(): void {
+    if (!this.audioContext || this._masterVolume === 0) return;
+
+    this.playSynth(180, 0.12, 'sawtooth', true);
+    setTimeout(() => this.playSynth(420, 0.12, 'triangle', true), 70);
+    setTimeout(() => this.playSynth(850, 0.16, 'sine', true), 140);
+  }
+
   playBrickHit(): void {
     if (!this.audioContext) return;
     const now = performance.now();
@@ -134,25 +142,49 @@ class AudioManager {
     this.playSynth(pitch, 0.1, 'square', true);
   }
 
-  playBrickDestroy(material: 'ice' | 'wood' | 'stone' = 'stone'): void {
-    if (!this.audioContext) return;
+  playBrickDestroy(
+    material: 'ice' | 'wood' | 'metal' | 'copper' | 'glass' | 'diamond' = 'metal'
+  ): void {
+    if (!this.audioContext || this._masterVolume === 0) return;
 
     const now = performance.now();
     if (now - this.lastBrickDestroyTime < this.SOUND_THROTTLE) return;
     this.lastBrickDestroyTime = now;
 
-    if (material === 'ice') {
-      this.playSynth(1450, 0.055, 'triangle', true);
-      this.playSynth(2100, 0.075, 'sine', true, 25);
-      this.playSynth(850, 0.09, 'triangle', true, -15);
-    } else if (material === 'wood') {
-      this.playSynth(180, 0.10, 'triangle', true);
-      this.playSynth(310, 0.075, 'square', true, -12);
-      this.playSynth(120, 0.12, 'sine', true);
-    } else {
-      this.playSynth(95, 0.13, 'sine', true);
-      this.playSynth(260, 0.10, 'triangle', true);
-      this.playSynth(430, 0.07, 'square', true, -20);
+    switch (material) {
+      case 'ice':
+        this.playSynth(1500, 0.06, 'triangle', true);
+        this.playSynth(2200, 0.08, 'sine', true, 25);
+        this.playSynth(950, 0.1, 'triangle', true, -15);
+        break;
+
+      case 'wood':
+        this.playSynth(150, 0.12, 'triangle', true);
+        this.playSynth(260, 0.09, 'square', true);
+        this.playSynth(95, 0.14, 'sine', true);
+        break;
+
+      case 'metal':
+        this.playSynth(420, 0.07, 'square', true);
+        this.playSynth(650, 0.08, 'triangle', true);
+        this.playSynth(190, 0.13, 'sine', true);
+        break;
+
+      case 'copper':
+        this.playSynth(280, 0.09, 'triangle', true);
+        this.playSynth(520, 0.07, 'sawtooth', true);
+        break;
+
+      case 'glass':
+        this.playSynth(1100, 0.07, 'sine', true);
+        this.playSynth(1600, 0.09, 'triangle', true);
+        break;
+
+      case 'diamond':
+        this.playSynth(1800, 0.06, 'sine', true);
+        this.playSynth(2400, 0.08, 'triangle', true);
+        this.playSynth(1200, 0.1, 'sine', true);
+        break;
     }
   }
 

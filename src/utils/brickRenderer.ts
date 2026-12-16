@@ -886,193 +886,156 @@ export const drawPremiumPaddle = (
 ): void => {
   ctx.save();
 
+  const cy = y + height / 2;
   const h = 18;
-  const capR = Math.min(10, height / 2, width * 0.12);
-  const centerY = y + height / 2;
-  const bodyX = x + capR;
-  const bodyW = width - capR * 2;
+  const expanded = width > 105;
 
-  // Outer energy glow
-  ctx.shadowColor = isGhost ? '#b58cff' : '#00eaff';
-  ctx.shadowBlur = isGhost ? 8 : 12;
+  const centerWidth = expanded ? width * 0.48 : width * 0.68;
+  const centerX = x + (width - centerWidth) / 2;
 
-  // Main metallic body
-  const body = ctx.createLinearGradient(0, centerY - h / 2, 0, centerY + h / 2);
-  body.addColorStop(0, '#ffffff');
-  body.addColorStop(0.12, '#dffaff');
-  body.addColorStop(0.28, '#829eaf');
-  body.addColorStop(0.52, '#354d62');
-  body.addColorStop(0.78, '#182b40');
-  body.addColorStop(1, '#07121f');
+  const cyan = isGhost ? '#bd8aff' : '#00eaff';
 
-  ctx.fillStyle = body;
+  ctx.shadowColor = cyan;
+  ctx.shadowBlur = 10;
+
+  const hull = ctx.createLinearGradient(0, cy - h, 0, cy + h);
+  hull.addColorStop(0, '#ffffff');
+  hull.addColorStop(0.12, '#b9d5e4');
+  hull.addColorStop(0.35, '#526f85');
+  hull.addColorStop(0.7, '#172d43');
+  hull.addColorStop(1, '#050e1b');
+
+  ctx.fillStyle = hull;
   ctx.beginPath();
-  ctx.roundRect(bodyX, centerY - h / 2, bodyW, h, 5);
+  ctx.roundRect(centerX, cy - h / 2, centerWidth, h, 7);
   ctx.fill();
-
   ctx.shadowBlur = 0;
 
-  // Dark recessed energy channel
-  ctx.fillStyle = '#071a2a';
-  ctx.beginPath();
-  ctx.roundRect(bodyX + 4, centerY - 5, bodyW - 8, 10, 4);
-  ctx.fill();
+  const reactor = ctx.createLinearGradient(0, cy - 4, 0, cy + 4);
+  reactor.addColorStop(0, '#ffffff');
+  reactor.addColorStop(0.4, '#8fffff');
+  reactor.addColorStop(1, '#0089ff');
 
-  // Cyan energy core
-  const energy = ctx.createLinearGradient(0, centerY - 4, 0, centerY + 4);
-  energy.addColorStop(0, '#ffffff');
-  energy.addColorStop(0.25, '#b8ffff');
-  energy.addColorStop(0.5, '#00eaff');
-  energy.addColorStop(1, '#007bce');
-
-  ctx.shadowColor = '#00eaff';
+  ctx.shadowColor = cyan;
   ctx.shadowBlur = 9;
-  ctx.fillStyle = energy;
+  ctx.fillStyle = reactor;
   ctx.beginPath();
-  ctx.roundRect(bodyX + 7, centerY - 2.5, bodyW - 14, 5, 2.5);
+  ctx.roundRect(centerX + centerWidth * 0.18, cy - 2.5, centerWidth * 0.64, 5, 3);
   ctx.fill();
   ctx.shadowBlur = 0;
 
-  // White light sweeping right -> left inside the energy core
-  {
-    const coreX = bodyX + 7;
-    const coreW = bodyW - 14;
-    const t = (performance.now() % 1500) / 1500;
-    const sweepX = coreX + (1 - t) * coreW;
-    const sweep = ctx.createLinearGradient(sweepX - 16, 0, sweepX + 16, 0);
-    sweep.addColorStop(0, 'rgba(255,255,255,0)');
-    sweep.addColorStop(0.5, 'rgba(255,255,255,0.95)');
-    sweep.addColorStop(1, 'rgba(255,255,255,0)');
+  const drawWing = (side: -1 | 1) => {
+    const hingeX = side === -1 ? centerX : centerX + centerWidth;
+    const wingLength = expanded ? (width - centerWidth) / 2 : width * 0.16;
+    const tipX = hingeX + side * wingLength;
+    const wingY = cy + (expanded ? -2 : 0);
+
     ctx.save();
+
+    const wingGrad = ctx.createLinearGradient(hingeX, cy - 9, tipX, cy + 9);
+    wingGrad.addColorStop(0, '#e8faff');
+    wingGrad.addColorStop(0.22, '#829daf');
+    wingGrad.addColorStop(0.55, '#31495e');
+    wingGrad.addColorStop(1, '#0a1727');
+
+    ctx.fillStyle = wingGrad;
     ctx.beginPath();
-    ctx.roundRect(coreX, centerY - 2.5, coreW, 5, 2.5);
-    ctx.clip();
-    ctx.fillStyle = sweep;
-    ctx.fillRect(sweepX - 16, centerY - 2.5, 32, 5);
-    ctx.restore();
-  }
-
-  // Top chrome reflection
-  const reflection = ctx.createLinearGradient(0, centerY - h / 2, 0, centerY);
-  reflection.addColorStop(0, 'rgba(255,255,255,0.95)');
-  reflection.addColorStop(1, 'rgba(255,255,255,0)');
-
-  ctx.fillStyle = reflection;
-  ctx.beginPath();
-  ctx.roundRect(bodyX + 2, centerY - h / 2 + 1, bodyW - 4, 6, 3);
-  ctx.fill();
-
-  // Metallic outer bevel
-  ctx.strokeStyle = 'rgba(220,250,255,0.9)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.roundRect(bodyX, centerY - h / 2, bodyW, h, 5);
-  ctx.stroke();
-
-  // Red metallic end caps
-  const drawCap = (cx: number) => {
-    const cap = ctx.createRadialGradient(cx - 3, centerY - 4, 1, cx, centerY, capR);
-    cap.addColorStop(0, '#fff0ee');
-    cap.addColorStop(0.18, '#ff7777');
-    cap.addColorStop(0.5, '#e51d35');
-    cap.addColorStop(0.82, '#8d1027');
-    cap.addColorStop(1, '#390817');
-
-    ctx.fillStyle = cap;
-    ctx.beginPath();
-    ctx.arc(cx, centerY, capR, 0, Math.PI * 2);
+    ctx.moveTo(hingeX, cy - 7);
+    ctx.lineTo(tipX - side * 5, wingY - 5);
+    ctx.lineTo(tipX, wingY);
+    ctx.lineTo(tipX - side * 5, wingY + 6);
+    ctx.lineTo(hingeX, cy + 7);
+    ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = '#ffaaaa';
+    ctx.strokeStyle = cyan;
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = cyan;
+    ctx.shadowBlur = 5;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = 'rgba(190,255,255,0.9)';
     ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(hingeX, cy);
+    ctx.lineTo(tipX - side * 7, wingY);
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillStyle = '#e7faff';
     ctx.beginPath();
-    ctx.ellipse(cx - 2, centerY - 4, capR * 0.3, capR * 0.16, -0.4, 0, Math.PI * 2);
+    ctx.arc(hingeX, cy, 3.5, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.restore();
   };
 
-  drawCap(x + capR);
-  drawCap(x + width - capR);
+  drawWing(-1);
+  drawWing(1);
 
-  // Twin mounted sci-fi laser cannons
+  const drawEngine = (ex: number) => {
+    const engine = ctx.createLinearGradient(ex, cy - 8, ex, cy + 8);
+    engine.addColorStop(0, '#ffb4a8');
+    engine.addColorStop(0.35, '#ff354f');
+    engine.addColorStop(1, '#580719');
+
+    ctx.fillStyle = engine;
+    ctx.beginPath();
+    ctx.roundRect(ex - 5, cy - 8, 10, 16, 4);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffd4d4';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  };
+
+  drawEngine(x + 5);
+  drawEngine(x + width - 5);
+
   if (hasLaser) {
-    const cannonY = centerY - 27;
-    const cannonPositions = [x + width * 0.25, x + width * 0.75];
+    [x + width * 0.25, x + width * 0.75].forEach(tx => {
+      const turret = ctx.createLinearGradient(tx - 5, cy - 27, tx + 5, cy - 10);
+      turret.addColorStop(0, '#ffffff');
+      turret.addColorStop(0.4, '#8daebf');
+      turret.addColorStop(1, '#14283b');
 
-    cannonPositions.forEach((tx) => {
-      const base = ctx.createLinearGradient(tx - 8, cannonY + 7, tx + 8, cannonY + 15);
-      base.addColorStop(0, '#d9faff');
-      base.addColorStop(0.35, '#557b91');
-      base.addColorStop(1, '#102638');
-
-      ctx.fillStyle = base;
+      ctx.fillStyle = turret;
       ctx.beginPath();
-      ctx.roundRect(tx - 8, cannonY + 7, 16, 8, 3);
+      ctx.roundRect(tx - 5, cy - 25, 10, 17, 3);
       ctx.fill();
 
-      const housing = ctx.createLinearGradient(tx - 5, cannonY - 5, tx + 5, cannonY + 10);
-      housing.addColorStop(0, '#ffffff');
-      housing.addColorStop(0.18, '#a8c6d5');
-      housing.addColorStop(0.55, '#405b70');
-      housing.addColorStop(1, '#101c2d');
-
-      ctx.fillStyle = housing;
-      ctx.beginPath();
-      ctx.roundRect(tx - 5, cannonY - 5, 10, 16, 3);
-      ctx.fill();
-
-      ctx.shadowColor = '#00eaff';
-      ctx.shadowBlur = 7;
-      ctx.fillStyle = '#baffff';
-      ctx.fillRect(tx - 1.5, cannonY - 10, 3, 9);
-      ctx.fillStyle = '#00dfff';
-      ctx.fillRect(tx - 2.5, cannonY - 7, 5, 6);
+      ctx.shadowColor = '#ff304c';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#ff526b';
+      ctx.fillRect(tx - 2, cy - 29, 4, 8);
       ctx.shadowBlur = 0;
-
-      ctx.fillStyle = '#ff344f';
-      ctx.beginPath();
-      ctx.arc(tx, cannonY + 5, 1.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(220,250,255,0.85)';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.roundRect(tx - 5, cannonY - 5, 10, 16, 3);
-      ctx.stroke();
     });
   }
 
-  // Magnet field
   if (hasMagnet) {
-    ctx.strokeStyle = 'rgba(120,160,255,0.8)';
+    ctx.strokeStyle = 'rgba(100,180,255,0.9)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.ellipse(x + width / 2, centerY - 2, width * 0.56, 15, 0, Math.PI, Math.PI * 2);
+    ctx.ellipse(x + width / 2, cy - 3, width * 0.55, 15, 0, Math.PI, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Shield
   if (hasShield) {
-    ctx.shadowColor = '#00cfff';
-    ctx.shadowBlur = 12;
-    ctx.strokeStyle = 'rgba(80,225,255,0.9)';
+    ctx.strokeStyle = 'rgba(80,225,255,0.95)';
     ctx.lineWidth = 2;
+    ctx.shadowColor = '#00cfff';
+    ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.roundRect(x - 3, centerY - h / 2 - 4, width + 6, h + 8, 10);
+    ctx.roundRect(x - 3, cy - 15, width + 6, 30, 9);
     ctx.stroke();
     ctx.shadowBlur = 0;
   }
 
-  // Ghost appearance
   if (isGhost) {
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.6;
     ctx.strokeStyle = '#c5a5ff';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(bodyX, centerY - h / 2, bodyW, h, 5);
-    ctx.stroke();
+    ctx.strokeRect(x, cy - 10, width, 20);
     ctx.globalAlpha = 1;
   }
 
