@@ -53,8 +53,9 @@ const StatItem: React.FC<{ icon: React.ReactNode; label: string; value: string |
   <div 
     className="flex items-center gap-2 px-4 py-2.5 rounded-lg"
     style={{
-      background: 'linear-gradient(135deg, #0d1f3a 0%, #081428 100%)',
-      border: `1px solid ${color}33`,
+      background: 'linear-gradient(145deg, #20364b 0%, #0b192b 55%, #050d19 100%)',
+      border: `1px solid ${color}88`,
+      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 12px rgba(0,0,0,0.28)',
     }}
   >
     {icon}
@@ -153,9 +154,9 @@ const LevelCompleteScreen: React.FC<LevelCompleteScreenProps> = ({
                 onClick={onReplay}
                 className="w-full flex items-center justify-center gap-2 py-4 rounded-xl font-display text-sm font-bold text-white transition-all hover:scale-105 active:scale-95"
                 style={{
-                  background: 'linear-gradient(180deg, #00bbcc 0%, #007788 100%)',
-                  border: '1.5px solid #00ddff',
-                  boxShadow: '0 4px 15px rgba(0, 200, 255, 0.3)',
+                  background: 'linear-gradient(180deg, #52eaff 0%, #078ebc 45%, #06476c 100%)',
+                  border: '1.5px solid #b1faff',
+                  boxShadow: '0 4px 0 #04354f, 0 7px 16px rgba(0,190,255,0.24), inset 0 2px 4px rgba(255,255,255,0.38)',
                 }}
               >
                 <RotateCcw className="w-4 h-4" />

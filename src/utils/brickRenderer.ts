@@ -996,21 +996,51 @@ export const drawPremiumPaddle = (
   drawCap(x + capR);
   drawCap(x + width - capR);
 
-  // Laser turrets
+  // Twin mounted sci-fi laser cannons
   if (hasLaser) {
-    [x + width * 0.25, x + width * 0.75].forEach(tx => {
-      const turret = ctx.createLinearGradient(tx - 4, centerY - 25, tx + 4, centerY - 8);
-      turret.addColorStop(0, '#ffffff');
-      turret.addColorStop(0.35, '#8eeeff');
-      turret.addColorStop(1, '#164b78');
+    const cannonY = centerY - 27;
+    const cannonPositions = [x + width * 0.25, x + width * 0.75];
 
-      ctx.fillStyle = turret;
+    cannonPositions.forEach((tx) => {
+      const base = ctx.createLinearGradient(tx - 8, cannonY + 7, tx + 8, cannonY + 15);
+      base.addColorStop(0, '#d9faff');
+      base.addColorStop(0.35, '#557b91');
+      base.addColorStop(1, '#102638');
+
+      ctx.fillStyle = base;
       ctx.beginPath();
-      ctx.roundRect(tx - 4, centerY - 25, 8, 14, 2);
+      ctx.roundRect(tx - 8, cannonY + 7, 16, 8, 3);
       ctx.fill();
 
-      ctx.fillStyle = '#00f6ff';
-      ctx.fillRect(tx - 1.5, centerY - 28, 3, 5);
+      const housing = ctx.createLinearGradient(tx - 5, cannonY - 5, tx + 5, cannonY + 10);
+      housing.addColorStop(0, '#ffffff');
+      housing.addColorStop(0.18, '#a8c6d5');
+      housing.addColorStop(0.55, '#405b70');
+      housing.addColorStop(1, '#101c2d');
+
+      ctx.fillStyle = housing;
+      ctx.beginPath();
+      ctx.roundRect(tx - 5, cannonY - 5, 10, 16, 3);
+      ctx.fill();
+
+      ctx.shadowColor = '#00eaff';
+      ctx.shadowBlur = 7;
+      ctx.fillStyle = '#baffff';
+      ctx.fillRect(tx - 1.5, cannonY - 10, 3, 9);
+      ctx.fillStyle = '#00dfff';
+      ctx.fillRect(tx - 2.5, cannonY - 7, 5, 6);
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = '#ff344f';
+      ctx.beginPath();
+      ctx.arc(tx, cannonY + 5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(220,250,255,0.85)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.roundRect(tx - 5, cannonY - 5, 10, 16, 3);
+      ctx.stroke();
     });
   }
 

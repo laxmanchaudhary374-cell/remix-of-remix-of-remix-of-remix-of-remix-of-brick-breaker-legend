@@ -193,9 +193,9 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
     <div
       className="relative flex flex-col items-center w-full max-w-xs p-5 rounded-2xl overflow-hidden"
       style={{
-        background: 'linear-gradient(145deg,rgba(24,54,91,0.97),rgba(5,13,31,0.98) 55%,rgba(12,20,48,0.98))',
-        border: '2px solid rgba(100,220,255,0.65)',
-        boxShadow: '0 12px 35px rgba(0,0,0,0.55), 0 0 28px rgba(0,190,255,0.18), inset 0 2px 5px rgba(255,255,255,0.15)',
+        background: 'linear-gradient(145deg, rgba(30,55,78,0.98), rgba(7,17,32,0.99) 55%, rgba(3,9,20,0.99))',
+        border: '1.5px solid rgba(110,225,255,0.72)',
+        boxShadow: '0 18px 45px rgba(0,0,0,0.65), 0 0 25px rgba(0,190,255,0.16), inset 0 1px 0 rgba(255,255,255,0.17)',
       }}
     >
       <div
@@ -280,9 +280,12 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
               onClick={() => setLang(l)}
               className="px-3 py-2 rounded-lg text-xs transition-all"
               style={{
-                background: lang === l ? 'rgba(0, 200, 255, 0.15)' : 'rgba(20, 30, 50, 0.5)',
-                border: `1.5px solid ${lang === l ? '#00ccff' : 'rgba(60, 80, 120, 0.4)'}`,
-                color: lang === l ? '#00ddff' : '#6688aa',
+                background: lang === l
+                  ? 'linear-gradient(145deg, rgba(0,180,220,0.30), rgba(0,70,110,0.35))'
+                  : 'linear-gradient(145deg, rgba(25,42,60,0.75), rgba(7,15,27,0.9))',
+                border: `1px solid ${lang === l ? '#5ceeff' : 'rgba(110,150,180,0.28)'}`,
+                color: lang === l ? '#aafaff' : '#a0b5c8',
+                boxShadow: lang === l ? '0 0 10px rgba(0,210,255,0.16)' : 'none',
               }}
             >
               {LANGUAGE_NAMES[l]}

@@ -627,7 +627,12 @@ lastHudSecondRef.current = -1;
     const combo = comboRef.current;
     const scoreValue = brick.maxHits * 10 * (1 + combo * 0.1);
     
-    audioManager.playBrickDestroy();
+    const brickMaterial =
+      brick.color === 'cyan' ? 'ice' :
+      brick.color === 'yellow' || brick.color === 'gold' ? 'wood' :
+      'stone';
+
+    audioManager.playBrickDestroy(brickMaterial);
 if (isShockRef.current) {
   audioManager.playElectricZap();
 }
@@ -721,16 +726,20 @@ if (isShockRef.current) {
 
 
   const fireLaser = useCallback(() => {
-    // Don't fire if level is completing
     if (levelCompletingRef.current) return;
-    if (paddleRef.current.hasLaser) {
-      audioManager.playLaser();
-      setLasers(prev => [
-        ...prev,
-        { id: generateId(), x: paddleRef.current.x + 10, y: paddleRef.current.y, speed: 600 },
-        { id: generateId(), x: paddleRef.current.x + paddleRef.current.width - 10, y: paddleRef.current.y, speed: 600 },
-      ]);
-    }
+    if (!paddleRef.current.hasLaser) return;
+
+    const paddle = paddleRef.current;
+    const centerY = paddle.y + (paddle.height + 8) / 2;
+    const cannonY = centerY - 27;
+
+    audioManager.playLaser();
+
+    setLasers(prev => [
+      ...prev,
+      { id: generateId(), x: paddle.x + paddle.width * 0.25, y: cannonY - 10, speed: 600 },
+      { id: generateId(), x: paddle.x + paddle.width * 0.75, y: cannonY - 10, speed: 600 },
+    ]);
   }, [paddleRef, setLasers]);
 
 
@@ -2991,13 +3000,29 @@ explosions.forEach(explosion => {
       ctx.shadowBlur = 0;
     });
 
-    // Draw lasers
+    // Premium cyan energy laser bolts
     lasers.forEach(laser => {
-      ctx.fillStyle = 'hsl(0, 100%, 60%)';
-      ctx.shadowColor = 'hsl(0, 100%, 50%)';
+      ctx.save();
+
+      const boltX = laser.x;
+      const boltY = laser.y;
+
+      const trail = ctx.createLinearGradient(boltX, boltY + 18, boltX, boltY - 3);
+      trail.addColorStop(0, 'rgba(0,120,255,0)');
+      trail.addColorStop(1, 'rgba(0,220,255,0.65)');
+
+      ctx.fillStyle = trail;
+      ctx.fillRect(boltX - 3, boltY - 3, 6, 21);
+
+      ctx.shadowColor = '#00eaff';
       ctx.shadowBlur = 10;
-      ctx.fillRect(laser.x - 2, laser.y, 4, 15);
-      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#eaffff';
+      ctx.fillRect(boltX - 1.5, boltY - 4, 3, 14);
+
+      ctx.fillStyle = '#00dfff';
+      ctx.fillRect(boltX - 2.5, boltY, 5, 9);
+
+      ctx.restore();
     });
 
     // Draw power-ups with icons
@@ -3006,39 +3031,58 @@ explosions.forEach(explosion => {
     });
 
     // Draw paddle with premium 3D rendering
-                // ---- Draw alien ships ----
+    // ---- Draw original alien ship sprites ----
     for (const ship of alienShips) {
       if (ship.hp <= 0 && (ship.hitFlash || 0) <= 0) continue;
+
       const img = shipImages[(ship.sprite ?? 0) % shipImages.length];
       const dh = 36;
-      const dw = img && img.naturalWidth ? dh * (img.naturalWidth / img.naturalHeight) : 60;
+      const aspect = img && img.naturalWidth > 0 && img.naturalHeight > 0
+        ? img.naturalWidth / img.naturalHeight
+        : 1.65;
+      const dw = dh * aspect;
       const dx = ship.x + ship.width / 2 - dw / 2;
       const dy = ship.y + ship.height / 2 - dh / 2;
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.save();
-        if (ship.hp === 1) {
-          ctx.globalAlpha = Math.floor(gameTime * 8) % 2 === 0 ? 0.45 : 1;
-          ctx.shadowColor = '#ff2233';
-          ctx.shadowBlur = 22;
-        } else {
-          ctx.shadowColor = 'rgba(120,220,255,0.55)';
-          ctx.shadowBlur = 12;
-        }
-        ctx.drawImage(img, dx, dy, dw, dh);
+      if (!img || !img.complete || img.naturalWidth <= 0) continue;
 
-        // light: white (3 hp) → red (2 hp) → blinking red (1 hp)
-        const lit = Math.floor(gameTime * 8) % 2 === 0;
-        ctx.beginPath();
-        ctx.arc(dx + dw / 2, dy + dh * 0.42, 3.2, 0, Math.PI * 2);
-                        if (ship.hp >= 4) ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        else if (ship.hp >= 2) ctx.fillStyle = lit ? '#ff2222' : '#661111';
-        else ctx.fillStyle = lit ? '#ff2222' : '#551111';
-        ctx.shadowColor = ship.hp >= 4 ? '#ffffff' : '#ff2222';
-        ctx.shadowBlur = 10;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.restore();
+      ctx.save();
+
+      if (ship.hp === 1) {
+        ctx.globalAlpha = Math.floor(gameTime * 8) % 2 === 0 ? 0.45 : 1;
       }
+
+      const engineX = dx + dw / 2;
+      const engineY = dy + dh * 0.82;
+
+      ctx.fillStyle = ship.hp <= 1 ? 'rgba(255,45,55,0.22)' : 'rgba(0,190,255,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(engineX, engineY, dw * 0.34, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowColor = ship.hp <= 1 ? '#ff2233' : '#39cfff';
+      ctx.shadowBlur = ship.hp <= 1 ? 14 : 8;
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = 'rgba(0,220,255,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(engineX, dy + dh + 2, dw * 0.13, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const lit = Math.floor(gameTime * 8) % 2 === 0;
+      ctx.beginPath();
+      ctx.arc(engineX, dy + dh * 0.42, 3, 0, Math.PI * 2);
+
+      if (ship.hp >= 4) {
+        ctx.fillStyle = '#ffffff';
+      } else {
+        ctx.fillStyle = lit ? '#ff2222' : '#661111';
+      }
+
+      ctx.shadowColor = ship.hp >= 4 ? '#ffffff' : '#ff2222';
+      ctx.shadowBlur = 6;
+      ctx.fill();
+      ctx.restore();
     }
 
         // ---- Draw cage with animal ----

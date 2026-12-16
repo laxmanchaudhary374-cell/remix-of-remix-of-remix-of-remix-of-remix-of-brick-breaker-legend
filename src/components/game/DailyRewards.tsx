@@ -84,9 +84,9 @@ const DailyRewards: React.FC<DailyRewardsProps> = ({ onClose }) => {
       <div 
         className="relative w-[340px] rounded-2xl overflow-hidden"
         style={{
-          background: 'linear-gradient(180deg, #0d1b3a 0%, #060d1f 100%)',
-          border: '2px solid rgba(60, 100, 200, 0.4)',
-          boxShadow: '0 0 60px rgba(50, 80, 200, 0.15)',
+          background: 'linear-gradient(145deg, #20364b 0%, #0b192b 55%, #050d19 100%)',
+          border: '1.5px solid rgba(110,225,255,0.62)',
+          boxShadow: '0 18px 45px rgba(0,0,0,0.7), 0 0 24px rgba(0,180,255,0.14), inset 0 1px 0 rgba(255,255,255,0.14)',
         }}
       >
         {/* Header banner */}
@@ -184,9 +184,9 @@ const DailyRewards: React.FC<DailyRewardsProps> = ({ onClose }) => {
               onClick={handleClaim}
               className="w-full py-3 font-display text-base font-bold text-white rounded-xl transition-all hover:scale-105 active:scale-95"
               style={{
-                background: 'linear-gradient(180deg, #00bbcc 0%, #007788 100%)',
-                border: '1.5px solid #00ddff',
-                boxShadow: '0 4px 15px rgba(0, 200, 255, 0.3)',
+                background: 'linear-gradient(180deg, #52eaff 0%, #078ebc 45%, #06476c 100%)',
+                border: '1.5px solid #b1faff',
+                boxShadow: '0 4px 0 #04354f, 0 7px 16px rgba(0,190,255,0.24), inset 0 2px 4px rgba(255,255,255,0.38)',
               }}
             >
               CLAIM

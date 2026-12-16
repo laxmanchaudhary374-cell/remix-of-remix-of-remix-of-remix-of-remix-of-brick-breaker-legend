@@ -133,12 +133,26 @@ class AudioManager {
     this.playSynth(pitch, 0.1, 'square', true);
   }
 
-  playBrickDestroy(): void {
+  playBrickDestroy(material: 'ice' | 'wood' | 'stone' = 'stone'): void {
     if (!this.audioContext) return;
+
     const now = performance.now();
     if (now - this.lastBrickDestroyTime < this.SOUND_THROTTLE) return;
     this.lastBrickDestroyTime = now;
-    this.playSynth(500, 0.15, 'sawtooth', true);
+
+    if (material === 'ice') {
+      this.playSynth(1450, 0.055, 'triangle', true);
+      this.playSynth(2100, 0.075, 'sine', true, 25);
+      this.playSynth(850, 0.09, 'triangle', true, -15);
+    } else if (material === 'wood') {
+      this.playSynth(180, 0.10, 'triangle', true);
+      this.playSynth(310, 0.075, 'square', true, -12);
+      this.playSynth(120, 0.12, 'sine', true);
+    } else {
+      this.playSynth(95, 0.13, 'sine', true);
+      this.playSynth(260, 0.10, 'triangle', true);
+      this.playSynth(430, 0.07, 'square', true, -20);
+    }
   }
 
   playPowerUp(): void {

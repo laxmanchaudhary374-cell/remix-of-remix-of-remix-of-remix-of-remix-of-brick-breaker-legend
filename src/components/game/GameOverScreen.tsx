@@ -47,9 +47,9 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
       <div 
         className="px-8 py-4 rounded-xl mb-4 text-center"
         style={{
-          background: 'linear-gradient(135deg, #0d1f3a 0%, #081428 100%)',
-          border: '1.5px solid rgba(60, 120, 200, 0.4)',
-          boxShadow: '0 0 20px rgba(50, 80, 200, 0.15)',
+          background: 'linear-gradient(145deg, #20364b 0%, #0b192b 55%, #050d19 100%)',
+          border: '1.5px solid rgba(115,205,240,0.55)',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.15), 0 0 18px rgba(0,170,255,0.12)',
         }}
       >
         <span className="font-display text-3xl text-white font-black">
@@ -79,9 +79,10 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({
           onClick={onRestart}
           className="flex items-center gap-2 px-4 py-3 rounded-xl font-display text-sm font-bold text-white transition-all hover:scale-105 active:scale-95"
           style={{
-            background: 'linear-gradient(180deg, #00bbcc 0%, #007788 100%)',
-            border: '1.5px solid #00ddff',
-            boxShadow: '0 4px 15px rgba(0, 200, 255, 0.3)',
+            background: 'linear-gradient(180deg, #52eaff 0%, #078ebc 45%, #06476c 100%)',
+            border: '1.5px solid #b1faff',
+            boxShadow: '0 4px 0 #04354f, 0 7px 16px rgba(0,190,255,0.24), inset 0 2px 4px rgba(255,255,255,0.38)',
+            textShadow: '0 1px 3px rgba(0,0,0,0.6)',
           }}
         >
           <RotateCcw className="w-4 h-4" />

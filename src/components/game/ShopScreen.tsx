@@ -87,8 +87,9 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
       <div
         className="relative w-full max-w-md mx-4 rounded-2xl overflow-hidden flex flex-col"
         style={{
-          background: 'linear-gradient(180deg, #0d1b2a 0%, #0a0f1a 100%)',
-          border: '1px solid rgba(0, 200, 255, 0.2)',
+          background: 'linear-gradient(145deg, #172b40 0%, #071321 48%, #030914 100%)',
+          border: '1.5px solid rgba(110,225,255,0.65)',
+          boxShadow: '0 18px 55px rgba(0,0,0,0.75), 0 0 25px rgba(0,190,255,0.16), inset 0 1px 0 rgba(255,255,255,0.16)',
           maxHeight: '85vh',
         }}
       >
@@ -101,7 +102,11 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
           <div className="flex items-center gap-3">
             <div
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full"
-              style={{ background: 'rgba(30, 30, 40, 0.8)', border: '1px solid rgba(255, 200, 0, 0.4)' }}
+              style={{
+                background: 'linear-gradient(145deg, rgba(83,65,20,0.65), rgba(25,22,13,0.95))',
+                border: '1px solid rgba(255,210,90,0.7)',
+                boxShadow: 'inset 0 1px 3px rgba(255,255,255,0.16), 0 0 10px rgba(255,190,30,0.12)',
+              }}
             >
               <span className="text-sm">🪙</span>
               <span className="font-display text-sm font-bold" style={{ color: '#ffdd44' }}>{coins}</span>
@@ -120,9 +125,15 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
               onClick={() => setActiveTab(tab.id)}
               className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg font-display text-xs font-bold transition-all"
               style={{
-                background: activeTab === tab.id ? 'rgba(0, 200, 255, 0.1)' : 'transparent',
-                borderBottom: activeTab === tab.id ? '2px solid #00ccff' : '2px solid transparent',
-                color: activeTab === tab.id ? '#00ccff' : '#667788',
+                background: activeTab === tab.id
+                  ? 'linear-gradient(180deg, rgba(0,205,255,0.22), rgba(0,90,130,0.12))'
+                  : 'rgba(10,20,34,0.55)',
+                border: activeTab === tab.id
+                  ? '1px solid rgba(90,230,255,0.75)'
+                  : '1px solid rgba(100,140,170,0.18)',
+                borderBottom: activeTab === tab.id ? '2px solid #35eaff' : '2px solid transparent',
+                color: activeTab === tab.id ? '#8ff6ff' : '#8095aa',
+                boxShadow: activeTab === tab.id ? '0 0 12px rgba(0,210,255,0.15)' : 'none',
               }}
             >
               {tab.icon}
@@ -169,8 +180,9 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
                   disabled={purchasing}
                   className="w-full flex items-center gap-3 p-3 rounded-xl transition-all active:scale-[0.98]"
                   style={{
-                    background: 'rgba(20, 25, 35, 0.8)',
-                    border: '1px solid rgba(255, 200, 0, 0.3)',
+                    background: 'linear-gradient(145deg, rgba(32,48,65,0.95), rgba(8,17,30,0.98))',
+                    border: '1px solid rgba(255,205,90,0.42)',
+                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 3px 9px rgba(0,0,0,0.25)',
                   }}
                 >
                   <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: 'rgba(40, 40, 50, 0.8)' }}>
@@ -206,8 +218,9 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
                   disabled={coins < item.cost}
                   className="w-full flex items-center gap-3 p-3 rounded-xl transition-all active:scale-[0.98] disabled:opacity-50"
                   style={{
-                    background: 'rgba(20, 25, 35, 0.8)',
-                    border: '1px solid rgba(0, 200, 255, 0.2)',
+                    background: 'linear-gradient(145deg, rgba(28,48,67,0.96), rgba(7,17,30,0.98))',
+                    border: '1px solid rgba(90,205,240,0.38)',
+                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 3px 9px rgba(0,0,0,0.28)',
                   }}
                 >
                   <div className="flex-1 text-left">
