@@ -61,26 +61,33 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   // Sci-fi button component
   const SciFiMenuButton = ({ children, onClick, color = 'cyan', size = 'large' }: any) => {
     const colors: Record<string, any> = {
-      cyan: { bg: 'linear-gradient(180deg, #00bbcc 0%, #007788 100%)', border: '#00ddff', shadow: 'rgba(0,200,255,0.3)' },
-      green: { bg: 'linear-gradient(180deg, #00bb66 0%, #007744 100%)', border: '#00ff88', shadow: 'rgba(0,255,100,0.3)' },
-      blue: { bg: 'linear-gradient(180deg, #2255bb 0%, #1a3388 100%)', border: '#4488dd', shadow: 'rgba(50,100,200,0.3)' },
-      yellow: { bg: 'linear-gradient(180deg, #bb8800 0%, #886600 100%)', border: '#ffcc00', shadow: 'rgba(255,200,0,0.3)' },
-      pink: { bg: 'linear-gradient(180deg, #bb2288 0%, #882255 100%)', border: '#ff55aa', shadow: 'rgba(255,80,170,0.3)' },
-      purple: { bg: 'linear-gradient(180deg, #7733bb 0%, #552288 100%)', border: '#aa66ff', shadow: 'rgba(150,80,255,0.3)' },
+      cyan: { top: '#55f4ff', middle: '#078bbd', bottom: '#06456d', border: '#a3ffff', glow: 'rgba(0,220,255,0.35)' },
+      green: { top: '#75ffb0', middle: '#079c62', bottom: '#064c39', border: '#9dffd0', glow: 'rgba(0,255,140,0.3)' },
+      blue: { top: '#76baff', middle: '#2764bd', bottom: '#172d68', border: '#a4d5ff', glow: 'rgba(50,130,255,0.3)' },
+      yellow: { top: '#fff0a0', middle: '#bb8500', bottom: '#674000', border: '#ffe28a', glow: 'rgba(255,190,0,0.3)' },
+      pink: { top: '#ffb1e3', middle: '#bd378d', bottom: '#63204e', border: '#ffc2ec', glow: 'rgba(255,70,180,0.3)' },
+      purple: { top: '#d5a5ff', middle: '#743bbd', bottom: '#381b70', border: '#e2c2ff', glow: 'rgba(170,90,255,0.3)' },
     };
+
     const c = colors[color] || colors.cyan;
     const py = size === 'large' ? 'py-4' : 'py-3';
+
     return (
       <button
         onClick={onClick}
-        className={`w-full flex items-center justify-center gap-3 px-6 ${py} rounded-xl font-display text-sm font-bold text-white transition-all hover:scale-105 active:scale-95 tracking-wider`}
+        className={`group relative w-full flex items-center justify-center gap-3 px-6 ${py} overflow-hidden rounded-xl font-display text-sm font-black text-white tracking-wider transition-transform active:scale-95`}
         style={{
-          background: c.bg,
-          border: `1.5px solid ${c.border}`,
-          boxShadow: `0 4px 15px ${c.shadow}`,
+          background: `linear-gradient(180deg,${c.top} 0%,${c.middle} 42%,${c.bottom} 100%)`,
+          border: `2px solid ${c.border}`,
+          boxShadow: `0 4px 0 ${c.bottom}, 0 7px 18px ${c.glow}, inset 0 2px 5px rgba(255,255,255,0.45), inset 0 -5px 8px rgba(0,0,0,0.3)`,
+          textShadow: '0 2px 4px rgba(0,0,0,0.65)',
         }}
       >
-        {children}
+        <span
+          className="pointer-events-none absolute inset-x-2 top-1 h-1/3 rounded-full"
+          style={{ background: 'linear-gradient(180deg,rgba(255,255,255,0.35),transparent)' }}
+        />
+        <span className="relative z-10 flex items-center justify-center gap-3">{children}</span>
       </button>
     );
   };
@@ -183,14 +190,18 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   };
 
   const renderSettings = () => (
-    <div 
-      className="flex flex-col items-center w-full max-w-xs p-5 rounded-2xl"
+    <div
+      className="relative flex flex-col items-center w-full max-w-xs p-5 rounded-2xl overflow-hidden"
       style={{
-        background: 'linear-gradient(180deg, #0d1b3a 0%, #060d1f 100%)',
-        border: '2px solid rgba(60, 100, 200, 0.4)',
-        boxShadow: '0 0 40px rgba(50, 80, 200, 0.15)',
+        background: 'linear-gradient(145deg,rgba(24,54,91,0.97),rgba(5,13,31,0.98) 55%,rgba(12,20,48,0.98))',
+        border: '2px solid rgba(100,220,255,0.65)',
+        boxShadow: '0 12px 35px rgba(0,0,0,0.55), 0 0 28px rgba(0,190,255,0.18), inset 0 2px 5px rgba(255,255,255,0.15)',
       }}
     >
+      <div
+        className="pointer-events-none absolute inset-x-4 top-1 h-px"
+        style={{ background: 'linear-gradient(90deg,transparent,#bafaff,transparent)' }}
+      />
       <div className="flex items-center justify-between w-full mb-6">
         <button
           onClick={() => setCurrentView('main')}

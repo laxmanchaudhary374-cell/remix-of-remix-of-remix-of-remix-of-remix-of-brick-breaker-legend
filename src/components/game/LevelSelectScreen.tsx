@@ -78,23 +78,25 @@ const LevelButton: React.FC<{
         style={{
           width: '54px',
           height: '54px',
-          background: isUnlocked
-            ? isCurrent
-              ? `linear-gradient(145deg, ${zoneColor}, #063b55 55%, #071525)`
+          background: !isUnlocked
+            ? 'linear-gradient(145deg,#263347,#101827 70%,#080e19)'
+            : isCurrent
+              ? `radial-gradient(circle at 32% 22%,#ffffff 0%,${zoneColor} 25%,#123b68 65%,#06152b 100%)`
               : isCompleted
-                ? `linear-gradient(145deg, ${zoneColor}dd, #142c49 60%, #08172a)`
-                : 'linear-gradient(145deg, #405d7b, #172b43 60%, #091525)'
-            : 'linear-gradient(145deg, #273346, #101827)',
-          border: isUnlocked
-            ? isCurrent
-              ? '2px solid #00f0ff'
-              : `2px solid ${zoneColor}bb`
-            : '2px solid #344052',
-          boxShadow: isUnlocked
-            ? isCurrent
-              ? '0 0 16px rgba(0,230,255,0.55), inset 0 2px 5px rgba(255,255,255,0.3), inset 0 -5px 8px rgba(0,0,0,0.5)'
-              : 'inset 0 2px 5px rgba(255,255,255,0.2), inset 0 -5px 8px rgba(0,0,0,0.5), 0 3px 8px rgba(0,0,0,0.35)'
-            : 'inset 0 -4px 8px rgba(0,0,0,0.6)',
+                ? `radial-gradient(circle at 30% 20%,#ffffff 0%,${zoneColor} 24%,#263e62 65%,#101a30 100%)`
+                : 'linear-gradient(145deg,#8298b1 0%,#344d6c 35%,#142941 75%,#071525 100%)',
+
+          border: !isUnlocked
+            ? '2px solid #3b4a60'
+            : isCurrent
+              ? '2px solid #9bffff'
+              : `2px solid ${zoneColor}`,
+
+          boxShadow: !isUnlocked
+            ? 'inset 0 3px 8px rgba(0,0,0,0.65)'
+            : isCurrent
+              ? '0 0 18px rgba(0,225,255,0.65), inset 0 2px 6px rgba(255,255,255,0.55), inset 0 -6px 10px rgba(0,0,0,0.5)'
+              : '0 4px 9px rgba(0,0,0,0.45), inset 0 2px 5px rgba(255,255,255,0.3), inset 0 -5px 8px rgba(0,0,0,0.5)',
           opacity: isUnlocked ? 1 : 0.55,
         }}
       >
