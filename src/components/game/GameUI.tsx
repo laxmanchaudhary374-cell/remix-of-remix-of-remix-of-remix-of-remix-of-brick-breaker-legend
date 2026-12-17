@@ -11,13 +11,7 @@ interface GameUIProps {
   isPlaying?: boolean;
 }
 
-const GameUI: React.FC<GameUIProps> = ({
-  gameState,
-  persistentCoins,
-  onTogglePause,
-  isPaused,
-  isPlaying,
-}) => {
+const GameUI: React.FC<GameUIProps> = ({ gameState, persistentCoins, onTogglePause, isPaused, isPlaying }) => {
   const [isMuted, setIsMuted] = useState(audioManager.isMuted);
 
   useEffect(() => {
@@ -33,31 +27,12 @@ const GameUI: React.FC<GameUIProps> = ({
     setIsMuted(audioManager.isMuted);
   };
 
-  const panelStyle: React.CSSProperties = {
-    height: '46px',
-    minWidth: 0,
-    borderRadius: '10px',
-    background: 'linear-gradient(180deg, #203d59 0%, #0b192b 48%, #050c18 100%)',
-    border: '1px solid rgba(112,220,255,0.65)',
-    boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.2), 0 3px 8px rgba(0,0,0,0.45)',
-  };
-
-  const valueStyle: React.CSSProperties = {
-    fontFamily: 'Orbitron, sans-serif',
-    fontSize: '14px',
-    fontWeight: 900,
-    color: '#ffffff',
-    lineHeight: 1,
-    whiteSpace: 'nowrap',
-    textShadow: '0 0 8px rgba(0,230,255,0.45)',
-  };
-
-  const labelStyle: React.CSSProperties = {
-    fontSize: '9px',
-    fontWeight: 900,
-    letterSpacing: '1px',
-    color: '#8edcf3',
-    lineHeight: 1,
+  const boxStyle: React.CSSProperties = {
+    height: '38px',
+    borderRadius: '12px',
+    background: 'rgba(6, 18, 32, 0.72)',
+    border: '1.5px solid rgba(0, 220, 255, 0.55)',
+    boxShadow: '0 0 12px rgba(0, 200, 255, 0.35), inset 0 0 8px rgba(0, 200, 255, 0.15)',
   };
 
   return (
@@ -65,39 +40,36 @@ const GameUI: React.FC<GameUIProps> = ({
       <div style={{ height: '50px', minHeight: '50px' }} id="banner-ad-space" />
 
       {isPlaying && (
-        <div className="grid grid-cols-6 gap-1">
-          <button onClick={onTogglePause} aria-label={isPaused ? 'Resume game' : 'Pause game'} className="flex items-center justify-center" style={panelStyle}>
-            {isPaused ? <Play className="w-4 h-4" style={{ color: '#70f5ff' }} /> : <Pause className="w-4 h-4" style={{ color: '#70f5ff' }} />}
+        <div className="flex items-center gap-1.5">
+          <button onClick={onTogglePause} className="flex items-center justify-center" style={{ ...boxStyle, width: '38px', minWidth: '38px' }}>
+            {isPaused ? <Play className="w-5 h-5" style={{ color: '#00e5ff' }} /> : <Pause className="w-5 h-5" style={{ color: '#00e5ff' }} />}
           </button>
 
-          <button onClick={toggleMute} aria-label={isMuted ? 'Unmute sound' : 'Mute sound'} className="flex items-center justify-center" style={panelStyle}>
-            {isMuted ? <VolumeX className="w-4 h-4" style={{ color: '#ff6474' }} /> : <Volume2 className="w-4 h-4" style={{ color: '#70f5ff' }} />}
+          <button onClick={toggleMute} className="flex items-center justify-center" style={{ ...boxStyle, width: '38px', minWidth: '38px' }}>
+            {isMuted ? <VolumeX className="w-5 h-5" style={{ color: '#ff4444' }} /> : <Volume2 className="w-5 h-5" style={{ color: '#00e5ff' }} />}
           </button>
 
-          <div className="flex flex-col items-center justify-center gap-1" style={panelStyle}>
-            <span style={labelStyle}>LEVEL</span>
-            <span style={valueStyle}>{gameState.level}</span>
+          <div className="flex items-center justify-center gap-1 px-3 flex-1" style={boxStyle}>
+            <span className="font-display text-xs font-bold" style={{ color: '#7fe9ff' }}>LV</span>
+            <span className="font-display text-sm font-black" style={{ color: '#7fe9ff' }}>{gameState.level}</span>
           </div>
 
-          <div className="flex flex-col items-center justify-center gap-1" style={panelStyle}>
-            <span style={labelStyle}>SCORE</span>
-            <span style={{ ...valueStyle, color: '#ffffff' }}>{gameState.score.toLocaleString()}</span>
+          <div className="flex items-center justify-center gap-1 px-3 flex-1" style={boxStyle}>
+            <span className="text-sm">🪙</span>
+            <span className="font-display text-sm font-black" style={{ color: '#ffd24a' }}>
+              {(persistentCoins ?? 0) + gameState.coins}
+            </span>
           </div>
 
-          <div className="flex flex-col items-center justify-center gap-1" style={panelStyle}>
-            <span style={labelStyle}>COINS</span>
-            <span style={{ ...valueStyle, color: '#ffd65a' }}>{((persistentCoins ?? 0) + gameState.coins).toLocaleString()}</span>
-          </div>
-
-          <div className="flex items-center justify-center gap-0.5 px-1" style={panelStyle}>
+          <div className="flex items-center justify-center gap-0.5 px-2" style={boxStyle}>
             {[0, 1, 2].map(i => (
               <Heart
                 key={i}
-                className="w-3.5 h-3.5"
+                className="w-4 h-4"
                 style={{
-                  color: i < gameState.lives ? '#ff4c83' : 'rgba(255,255,255,0.18)',
-                  fill: i < gameState.lives ? '#ff4c83' : 'transparent',
-                  filter: i < gameState.lives ? 'drop-shadow(0 0 3px rgba(255,50,130,0.55))' : 'none',
+                  color: i < gameState.lives ? '#ff3388' : 'rgba(255,255,255,0.15)',
+                  fill: i < gameState.lives ? '#ff3388' : 'transparent',
+                  filter: i < gameState.lives ? 'drop-shadow(0 0 3px rgba(255, 50, 130, 0.5))' : 'none',
                 }}
               />
             ))}
@@ -108,4 +80,4 @@ const GameUI: React.FC<GameUIProps> = ({
   );
 };
 
-export default React.memo(GameUI);
+export default GameUI;

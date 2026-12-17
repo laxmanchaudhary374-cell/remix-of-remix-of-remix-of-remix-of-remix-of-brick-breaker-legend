@@ -4,6 +4,7 @@
 
 import { Brick, BrickColor, BrickType } from '@/types/game';
 import { getDeviceDpr } from '@/utils/deviceProfile';
+import { drawFuturisticPaddle } from '@/utils/futuristicPaddle';
 
 // Sprite cache for bricks - key is "color_type_width_height_hits_maxHits"
 const brickSpriteCache = new Map<string, HTMLCanvasElement>();
@@ -886,112 +887,13 @@ export const drawPremiumPaddle = (
 ): void => {
   ctx.save();
 
-  const cy = y + height / 2;
+  // New futuristic paddle artwork (fits the existing paddle rectangle exactly)
+  drawFuturisticPaddle(ctx, x, y, width, height + 8, performance.now());
+
+  const cy = y + (height + 8) / 2;
   const h = 18;
-  const expanded = width > 105;
 
-  const centerWidth = expanded ? width * 0.48 : width * 0.68;
-  const centerX = x + (width - centerWidth) / 2;
-
-  const cyan = isGhost ? '#bd8aff' : '#00eaff';
-
-  ctx.shadowColor = cyan;
-  ctx.shadowBlur = 10;
-
-  const hull = ctx.createLinearGradient(0, cy - h, 0, cy + h);
-  hull.addColorStop(0, '#ffffff');
-  hull.addColorStop(0.12, '#b9d5e4');
-  hull.addColorStop(0.35, '#526f85');
-  hull.addColorStop(0.7, '#172d43');
-  hull.addColorStop(1, '#050e1b');
-
-  ctx.fillStyle = hull;
-  ctx.beginPath();
-  ctx.roundRect(centerX, cy - h / 2, centerWidth, h, 7);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  const reactor = ctx.createLinearGradient(0, cy - 4, 0, cy + 4);
-  reactor.addColorStop(0, '#ffffff');
-  reactor.addColorStop(0.4, '#8fffff');
-  reactor.addColorStop(1, '#0089ff');
-
-  ctx.shadowColor = cyan;
-  ctx.shadowBlur = 9;
-  ctx.fillStyle = reactor;
-  ctx.beginPath();
-  ctx.roundRect(centerX + centerWidth * 0.18, cy - 2.5, centerWidth * 0.64, 5, 3);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  const drawWing = (side: -1 | 1) => {
-    const hingeX = side === -1 ? centerX : centerX + centerWidth;
-    const wingLength = expanded ? (width - centerWidth) / 2 : width * 0.16;
-    const tipX = hingeX + side * wingLength;
-    const wingY = cy + (expanded ? -2 : 0);
-
-    ctx.save();
-
-    const wingGrad = ctx.createLinearGradient(hingeX, cy - 9, tipX, cy + 9);
-    wingGrad.addColorStop(0, '#e8faff');
-    wingGrad.addColorStop(0.22, '#829daf');
-    wingGrad.addColorStop(0.55, '#31495e');
-    wingGrad.addColorStop(1, '#0a1727');
-
-    ctx.fillStyle = wingGrad;
-    ctx.beginPath();
-    ctx.moveTo(hingeX, cy - 7);
-    ctx.lineTo(tipX - side * 5, wingY - 5);
-    ctx.lineTo(tipX, wingY);
-    ctx.lineTo(tipX - side * 5, wingY + 6);
-    ctx.lineTo(hingeX, cy + 7);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = cyan;
-    ctx.lineWidth = 1.5;
-    ctx.shadowColor = cyan;
-    ctx.shadowBlur = 5;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    ctx.strokeStyle = 'rgba(190,255,255,0.9)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(hingeX, cy);
-    ctx.lineTo(tipX - side * 7, wingY);
-    ctx.stroke();
-
-    ctx.fillStyle = '#e7faff';
-    ctx.beginPath();
-    ctx.arc(hingeX, cy, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  };
-
-  drawWing(-1);
-  drawWing(1);
-
-  const drawEngine = (ex: number) => {
-    const engine = ctx.createLinearGradient(ex, cy - 8, ex, cy + 8);
-    engine.addColorStop(0, '#ffb4a8');
-    engine.addColorStop(0.35, '#ff354f');
-    engine.addColorStop(1, '#580719');
-
-    ctx.fillStyle = engine;
-    ctx.beginPath();
-    ctx.roundRect(ex - 5, cy - 8, 10, 16, 4);
-    ctx.fill();
-
-    ctx.strokeStyle = '#ffd4d4';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  };
-
-  drawEngine(x + 5);
-  drawEngine(x + width - 5);
-
+  // ---- power-up overlays (keep these) ----
   if (hasLaser) {
     [x + width * 0.25, x + width * 0.75].forEach(tx => {
       const turret = ctx.createLinearGradient(tx - 5, cy - 27, tx + 5, cy - 10);

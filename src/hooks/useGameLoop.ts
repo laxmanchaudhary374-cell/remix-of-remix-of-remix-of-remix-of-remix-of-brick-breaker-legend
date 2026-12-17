@@ -68,8 +68,10 @@ export const useGameLoop = (
         accumulatedTime = 0;
       }
 
-      // Draw exactly once per animation frame, after all physics steps.
-      frameRef.current?.();
+      // Draw only when physics actually advanced this frame.
+      // On 90/120 Hz screens this removes the duplicate frames that make the
+      // ball look like it is stepping instead of gliding.
+      if (steps > 0) frameRef.current?.();
     };
 
     animationFrame = requestAnimationFrame(animate);
