@@ -87,8 +87,8 @@ export function drawRescueCage(
   drawCageAnimal(
     ctx,
     160 + Math.sin(t * 1.7 + kind) * 13,
-    218 + Math.sin(t * 2.5 + kind) * 5,
-    1,
+    222 + Math.sin(t * 2.5 + kind) * 5,
+    1.35,
     timeMs,
     kind,
   );

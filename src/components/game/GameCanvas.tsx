@@ -240,6 +240,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const paddleTargetRef = useRef(GAME_WIDTH / 2 - PADDLE_WIDTH / 2);
 
   const magnetBallsRef = useRef<Set<string>>(new Set());
+  const pendingReleaseRef = useRef(false);
   const laserAutoFireRef = useRef<NodeJS.Timeout | null>(null);
   const aimAngleRef = useRef<number>(-Math.PI / 2);
   const lastAutoTimerRef = useRef(0);
@@ -763,8 +764,20 @@ if (isShockRef.current) {
 
     const releaseMagnetBall = () => {
       if (magnetBallsRef.current.size === 0) return;
-      // Bricks must finish falling into place before the ball can launch
-      if (performance.now() - levelStartTimeRef.current < ENTRANCE_MS + 250) return;
+
+      // Bricks must finish falling into place before the ball can launch.
+      // If the player lifts their finger during the entrance, queue the launch
+      // instead of ignoring it, so the ball fires the moment it is allowed.
+      const waitMs = ENTRANCE_MS + 250 - (performance.now() - levelStartTimeRef.current);
+      if (waitMs > 0) {
+        if (pendingReleaseRef.current) return;
+        pendingReleaseRef.current = true;
+        window.setTimeout(() => {
+          pendingReleaseRef.current = false;
+          releaseMagnetBall();
+        }, waitMs + 20);
+        return;
+      }
       audioManager.playMagnetRelease();
           const stuckList = Array.from(magnetBallsRef.current);
       const stuckIds = new Set(stuckList);
@@ -1566,6 +1579,7 @@ setLasers(prevLasers => {
           createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#66ff88', 24);
           setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
           audioManager.playMonkeyHappy();
+          setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
                     if (bricksRef.current.every(b => b.destroyed)) {
             levelCompletingRef.current = true;
             setTimeout(() => onLevelComplete(), 500);
@@ -2094,6 +2108,7 @@ explosions.forEach(explosion => {
             createParticles(cage.x + cage.size / 2, cage.y + cage.size / 2, '#66ff88', 24);
             setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
             audioManager.playMonkeyHappy();
+            setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
             if (bricksRef.current.every(b => b.destroyed)) {
               levelCompletingRef.current = true;
               setTimeout(() => onLevelComplete(), 500);
@@ -2109,7 +2124,7 @@ explosions.forEach(explosion => {
 
     // ---- Alien ships: waves that grow with the level ----
     const shipLevel = gameState.level % 5 === 0;
-    const baseShipCount = gameState.level <= 50 ? 2 : gameState.level <= 100 ? 3 : gameState.level <= 150 ? 4 : 5;
+    const baseShipCount = gameState.level <= 50 ? 2 : gameState.level <= 100 ? 3 : 4;
     const maxWaves = 3;
 
     const spawnShipWave = (count: number) => {
@@ -2143,7 +2158,7 @@ explosions.forEach(explosion => {
       if (!alienSpawnedRef.current && gameTime > 2) {
         alienSpawnedRef.current = true;
         alienWaveRef.current = 1;
-        spawnShipWave(Math.min(5, baseShipCount));
+        spawnShipWave(Math.min(4, baseShipCount));
         alienNextWaveRef.current = gameTime + 4;
       } else if (
         alienSpawnedRef.current &&
@@ -2152,7 +2167,7 @@ explosions.forEach(explosion => {
         gameTime >= alienNextWaveRef.current
       ) {
         alienWaveRef.current += 1;
-        spawnShipWave(Math.min(5, baseShipCount + alienWaveRef.current - 1));
+        spawnShipWave(Math.min(4, baseShipCount + alienWaveRef.current - 1));
         alienNextWaveRef.current = gameTime + 4;
       }
     }
