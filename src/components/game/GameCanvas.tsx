@@ -27,6 +27,7 @@ import {
     applyRowColors,
 } from '@/utils/gameUtils';
 import { drawPremiumBrick, drawPremiumPaddle, drawPremiumBall } from '@/utils/brickRenderer';
+import { drawRescueCage } from '@/RescueCage';
 import {
   isMonsterLevel, getMonsterName, getMonsterSpeed,
   MONSTER_COLS, MONSTER_ROWS, MONSTER_BRICK_WIDTH, MONSTER_BRICK_HEIGHT,
@@ -63,24 +64,11 @@ import shipOrange from '@/assets/ship_orange.png';
 import shipCyan from '@/assets/ship_cyan.png';
 import shipDark from '@/assets/ship_dark.png';
 import shipSilver from '@/assets/ship_silver.png';
-import cageMonkey from '@/assets/cage_monkey.png';
-import cageDog from '@/assets/cage_dog.png';
-import cagePanda from '@/assets/cage_panda.png';
-import cageRabbit from '@/assets/cage_rabbit.png';
-import cageCat from '@/assets/cage_cat.png';
 const SHIP_SPRITES = [
   shipRed, shipGreen, shipPurple, shipGold,
   shipOrange, shipCyan, shipDark, shipSilver,
 ];
 const shipImages = SHIP_SPRITES.map((src) => {
-  const img = new Image();
-  img.src = src;
-  return img;
-});
-const cageImage = new Image();
-cageImage.src = cageMonkey;
-const CAGE_SPRITES = [cageMonkey, cageDog, cagePanda, cageRabbit, cageCat];
-const cageImages = CAGE_SPRITES.map((src) => {
   const img = new Image();
   img.src = src;
   return img;
@@ -370,7 +358,7 @@ setBricks(newBricks);
       bricksRef.current = cleared;
       setBricks(cleared);
 
-            setCage({ x: cageX, y: cageY, size: cageSize, hp: 10, maxHp: 10, freed: false, freedAt: 0, sprite: Math.floor(Math.random() * CAGE_SPRITES.length) });
+            setCage({ x: cageX, y: cageY, size: cageSize, hp: 10, maxHp: 10, freed: false, freedAt: 0, sprite: Math.floor(Math.random() * 4) });
     } else {
       setCage(null);
     }
@@ -3100,7 +3088,7 @@ explosions.forEach(explosion => {
       ctx.restore();
     }
 
-        // ---- Alien animal containment chamber ----
+        // ---- Alien animal containment chamber (code-drawn) ----
         if (cage) {
           const cx = cage.x;
           const cy = cage.y;
@@ -3108,8 +3096,6 @@ explosions.forEach(explosion => {
           const ch = cs * 1.3;
 
           if (!cage.freed) {
-            ctx.save();
-
             const shake = cage.hp <= 3 ? Math.sin(gameTime * 45) * 2 : 0;
             const bob = Math.sin(gameTime * 2.8) * 2;
             const frameX = cx - 7 + shake;
@@ -3117,78 +3103,15 @@ explosions.forEach(explosion => {
             const frameW = cs + 14;
             const frameH = ch + 10;
 
-            const field = ctx.createLinearGradient(frameX, frameY, frameX, frameY + frameH);
-            field.addColorStop(0, 'rgba(0,230,255,0.16)');
-            field.addColorStop(0.5, 'rgba(30,90,150,0.08)');
-            field.addColorStop(1, 'rgba(0,230,255,0.2)');
+            // Same animal for the whole level, deterministic per cage
+            const animalType = (cage.sprite ?? 0) % 4;
+            const showHelp = gameTime % 4 < 2;
 
-            ctx.fillStyle = field;
-            ctx.fillRect(frameX + 5, frameY + 5, frameW - 10, frameH - 10);
+            ctx.save();
+            drawRescueCage(ctx, frameX, frameY, frameW, frameH, gameTime * 1000, animalType, showHelp);
+            ctx.restore();
 
-            const animal = cageImages[(cage.sprite ?? 0) % cageImages.length];
-
-            if (animal && animal.complete && animal.naturalWidth > 0) {
-              const animalBob = Math.sin(gameTime * 3.2) * 2;
-              ctx.save();
-              ctx.globalAlpha = 0.96;
-              ctx.drawImage(animal, frameX + 10, frameY + 9 + animalBob, frameW - 20, frameH - 18);
-              ctx.restore();
-            }
-
-            const metal = ctx.createLinearGradient(frameX, frameY, frameX + frameW, frameY);
-            metal.addColorStop(0, '#071a2a');
-            metal.addColorStop(0.3, '#a5c8d9');
-            metal.addColorStop(0.5, '#304c63');
-            metal.addColorStop(0.8, '#a5c8d9');
-            metal.addColorStop(1, '#071a2a');
-
-            ctx.strokeStyle = metal;
-            ctx.lineWidth = 5;
-            ctx.strokeRect(frameX, frameY, frameW, frameH);
-
-            ctx.strokeStyle = cage.hp <= 3 ? '#ff4358' : '#00eaff';
-            ctx.lineWidth = 2;
-            ctx.shadowColor = ctx.strokeStyle;
-            ctx.shadowBlur = 7;
-
-            for (let i = 0; i < 5; i++) {
-              const barX = frameX + 7 + i * ((frameW - 14) / 4);
-              ctx.beginPath();
-              ctx.moveTo(barX, frameY + 7);
-              ctx.lineTo(barX, frameY + frameH - 7);
-              ctx.stroke();
-            }
-
-            ctx.shadowBlur = 0;
-
-            const corners = [
-              [frameX, frameY],
-              [frameX + frameW, frameY],
-              [frameX, frameY + frameH],
-              [frameX + frameW, frameY + frameH],
-            ];
-
-            corners.forEach(([px, py]) => {
-              ctx.fillStyle = cage.hp <= 3 ? '#ff344f' : '#00eaff';
-              ctx.shadowColor = ctx.fillStyle;
-              ctx.shadowBlur = 8;
-              ctx.beginPath();
-              ctx.arc(px, py, 4, 0, Math.PI * 2);
-              ctx.fill();
-            });
-
-            ctx.shadowBlur = 0;
-
-            if (cage.hp <= 6) {
-              ctx.strokeStyle = 'rgba(255,75,80,0.95)';
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              ctx.moveTo(frameX + frameW * 0.7, frameY + 8);
-              ctx.lineTo(frameX + frameW * 0.58, frameY + 24);
-              ctx.lineTo(frameX + frameW * 0.75, frameY + 35);
-              ctx.stroke();
-            }
-
+            // 10-segment health bar above the cage
             const segmentGap = 2;
             const segmentWidth = (frameW - 10 - segmentGap * 9) / 10;
 
@@ -3196,17 +3119,6 @@ explosions.forEach(explosion => {
               ctx.fillStyle = i < cage.hp ? '#ff4058' : 'rgba(255,255,255,0.15)';
               ctx.fillRect(frameX + 5 + i * (segmentWidth + segmentGap), frameY - 9, segmentWidth, 4);
             }
-
-            ctx.textAlign = 'center';
-            ctx.font = 'bold 10px sans-serif';
-            ctx.fillStyle = '#ffffff';
-            ctx.shadowColor = '#00eaff';
-            ctx.shadowBlur = 7;
-            ctx.fillText(gameTime % 4 < 2 ? 'HELP ME!' : 'SAVE ME!', cx + cs / 2, frameY - 15);
-            ctx.shadowBlur = 0;
-            ctx.textAlign = 'start';
-
-            ctx.restore();
           } else if (gameTime - (cage.freedAt || 0) < 2) {
             ctx.save();
             ctx.textAlign = 'center';
