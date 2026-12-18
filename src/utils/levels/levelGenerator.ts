@@ -1129,8 +1129,11 @@ const getPatternType = (level: number): PatternType => {
     return 'star';
   }
   
-  // Levels 11+: use the curated grid pattern collection.
-  return 'grid';
+  // Levels 11+: mix of designed layouts, grid patterns and classic shapes.
+  const cyclePos = (level - 11);
+  const mod = cyclePos % 10;
+  if (mod < 7) return 'pro';
+  if (mod < 9) return 'grid';
 
   const shapePatterns: PatternType[] = [
     'complex_heart', 'complex_spaceship', 'complex_star', 'maze_complex',
@@ -1282,7 +1285,7 @@ case 'ring': bricks = generateRingPattern(level, params); break;
     }
     case 'grid': {
       // Use one of 530 grid patterns, indexed by level, quality-checked
-      const idx = (level - 11) % 100;
+      const idx = (level - 11) % GRID_PATTERNS.length;
       const gridShape = GRID_PATTERNS[idx] || GRID_PATTERNS[0];
       const good = ensureGoodPattern(
         level,

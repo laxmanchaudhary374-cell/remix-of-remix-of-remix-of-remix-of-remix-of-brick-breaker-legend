@@ -403,41 +403,13 @@ startMonsterMusic(): void {
         [130.8, 123.5, 110, 103.8, 92.5, 103.8, 110, 123.5],
         [65.4, 73.4, 87.3, 98, 110, 98, 87.3, 73.4],
       ];
-
-      const themeIndex = Math.floor((this.bossLevel / 10 - 1)) % bossThemes.length;
-      const motif = bossThemes[Math.abs(themeIndex)];
-      let step = 0;
-      this.bossPulse = window.setInterval(() => {
-        if (!this.audioContext || this._masterVolume === 0 || document.hidden) return;
-        if (!this.bossMode) return;
-
-        // Deep bass pulse — louder and deeper
-        this.playSynth(41, 0.3, 'sine', true);
-        setTimeout(() => this.playSynth(31, 0.35, 'sine', true), 100);
-
-        // Dramatic melody — sawtooth for aggression
-        const n = motif[step % motif.length];
-        this.playSynth(n, 0.38, 'sawtooth', true);
-        setTimeout(() => this.playSynth(n * 1.5, 0.22, 'triangle', true), 160);
-
-        // Drum-like hit every 2nd beat (noise burst simulation)
-        if (step % 2 === 0) {
-          this.playSynth(60, 0.08, 'square', true);
-        }
-
-        // High accent every 4th beat for tension
-        if (step % 4 === 0) {
-          setTimeout(() => this.playSynth(n * 2, 0.25, 'square', true), 220);
-          setTimeout(() => this.playSynth(n * 3, 0.15, 'triangle', true), 280);
-        }
-        step++;
-      }, 500);
     } else {
       this.applyMusicGain();
       if (this.isMusicPlaying && this._masterVolume > 0 && !document.hidden) {
         this.playMusicFromBuffer();
       }
     }
+    this.bossPulse = null;
   }
 
   stopBackgroundMusic(): void {

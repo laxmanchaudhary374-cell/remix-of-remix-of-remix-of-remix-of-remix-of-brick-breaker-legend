@@ -35,9 +35,21 @@ import {
 } from '@/utils/monsterLevels';
 import { getMonsterImage, preloadMonsterImages } from '@/utils/monsterImages';
 
+interface Rock {
+  id: string;
+  x: number;
+  y: number;
+  r: number;
+  hp: number;
+  maxHp: number;
+  vx: number;
+  vy: number;
+}
+
 // Brick entrance animation: bricks fall in and settle before play starts
 const ENTRANCE_MS = 1300;
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+const LOW_RAM = isLowRamDevice();
 
 // Haptics: ONLY Big Ball vibrates (0.20 second = 200ms)
 // Normal ball = no vibration
@@ -178,6 +190,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
 
   const [ballsRef, setBalls] = useRefState<Ball[]>([]);
   const [bricksRef, setBricks] = useRefState<Brick[]>([]);
+  const rocksRef = useRef<Rock[]>([]);
   const [powerUpsRef, setPowerUps] = useRefState<PowerUp[]>([]);
   const powerUpsDroppedThisLevelRef = useRef(0);
   const gameTimeRef = useRef(0);
@@ -307,14 +320,17 @@ useEffect(() => {
     // Keep bottom area free for paddle
         const BRICK_FREE_TOP = GAME_HEIGHT * 0.65;
         const newBricks: Brick[] = applyRowColors(
-      level.bricks.filter(brick => (brick.y + brick.height) <= BRICK_FREE_TOP)
-    )
-      .map((brick) => ({
+      level.bricks
+        .filter(brick => (brick.y + brick.height) <= BRICK_FREE_TOP)
+        .map((brick) => ({
         ...brick,
         id: generateId(),
         destroyed: false,
-        originalX: brick.x,
-      }));
+        }))
+    ).map((brick) => ({
+      ...brick,
+      originalX: brick.x,
+    }));
             // ---- Moving row + blinking row: a random line every level ----
     const rowYs = Array.from(new Set(newBricks.map(b => Math.round(b.y)))).sort((a, b) => a - b);
 
@@ -363,6 +379,26 @@ setBricks(newBricks);
     } else {
       setCage(null);
     }
+      // Rocks appear two levels after each cage level
+      if (gameState.level % 5 === 4) {
+        const rockCount = 3 + Math.floor(Math.random() * 3); // 3 to 5
+        rocksRef.current = Array.from({ length: rockCount }, () => {
+          const big = Math.random() < 0.5;
+          const r = big ? 22 : 14;
+          return {
+            id: generateId(),
+            x: 40 + Math.random() * (GAME_WIDTH - 80),
+            y: 140 + Math.random() * 220,
+            r,
+            hp: big ? 4 : 2,
+            maxHp: big ? 4 : 2,
+            vx: (Math.random() < 0.5 ? -1 : 1) * (35 + Math.random() * 35),
+            vy: (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 25),
+          };
+        });
+      } else {
+        rocksRef.current = [];
+      }
     planeSpawnedRef.current = false;
     alienSpawnedRef.current = false;
         alienWaveRef.current = 0;
@@ -397,6 +433,7 @@ setBricks(newBricks);
     setPlane(null);
     setAlienShips([]);
     setAlienBullets([]);
+      rocksRef.current = gameState.level % 5 === 4 ? rocksRef.current : [];
 
     // Clear all power-up flags
     setIsFireball(false);
@@ -548,7 +585,7 @@ lastHudSecondRef.current = -1;
 
     // Level completes when all bricks are destroyed (alien ships are bonus, not required)
         const cageStillLocked = cageRef.current && !cageRef.current.freed;
-    if (remainingBricks.length === 0 && hadBricks && !cageStillLocked) {
+    if (remainingBricks.length === 0 && hadBricks && !cageStillLocked && rocksRef.current.length === 0) {
       levelCompletingRef.current = true;
       setPaddle(prev => ({ ...prev, hasLaser: false }));
       setLasers([]);
@@ -1430,9 +1467,11 @@ setBalls([newBall]);
         }
 
         // Track ball history for trail effect
-        const history = ball.history ? [...ball.history, { x, y }] : [{ x, y }];
+        const history = LOW_RAM
+          ? ball.history
+          : ball.history ? [...ball.history, { x, y }] : [{ x, y }];
         // Keep last 6 positions for trail
-        const trimmedHistory = history.length > 12 ? history.slice(-12) : history;
+        const trimmedHistory = history && history.length > 12 ? history.slice(-12) : history;
 
         return {
           ...ball,
@@ -1580,7 +1619,7 @@ setLasers(prevLasers => {
           setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
           audioManager.playMonkeyHappy();
           setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
-                    if (bricksRef.current.every(b => b.destroyed)) {
+                    if (bricksRef.current.every(b => b.destroyed) && rocksRef.current.length === 0) {
             levelCompletingRef.current = true;
             setTimeout(() => onLevelComplete(), 500);
                     }
@@ -1616,6 +1655,45 @@ setLasers(prevLasers => {
       });
     });
 }
+    // Ball vs rocks
+    if (rocksRef.current.length > 0) {
+      setBalls(prevBalls => prevBalls.map(ball => {
+        let hitRock = false;
+
+        rocksRef.current = rocksRef.current.flatMap(rock => {
+          const dx = ball.position.x - rock.x;
+          const dy = ball.position.y - rock.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist > rock.r + ball.radius) return [rock];
+
+          hitRock = true;
+          const nx = dist === 0 ? 1 : dx / dist;
+          const ny = dist === 0 ? 0 : dy / dist;
+          const speed = Math.hypot(ball.velocity.dx, ball.velocity.dy);
+
+          createParticles(ball.position.x, ball.position.y, '#c9a27a', 5);
+
+          ball = {
+            ...ball,
+            velocity: { dx: nx * speed, dy: ny * speed },
+            position: {
+              x: rock.x + nx * (rock.r + ball.radius + 1),
+              y: rock.y + ny * (rock.r + ball.radius + 1),
+            },
+          };
+
+          const hp = rock.hp - 1;
+          if (hp <= 0) {
+            createParticles(rock.x, rock.y, '#8a6b4f', 8);
+            return [];
+          }
+          return [{ ...rock, hp }];
+        });
+
+        return hitRock ? ball : ball;
+      }));
+    }
+
     // Check brick collisions
     setBricks(prevBricks => {
       let scoreToAdd = 0;
@@ -2109,7 +2187,7 @@ explosions.forEach(explosion => {
             setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
             audioManager.playMonkeyHappy();
             setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
-            if (bricksRef.current.every(b => b.destroyed)) {
+            if (bricksRef.current.every(b => b.destroyed) && rocksRef.current.length === 0) {
               levelCompletingRef.current = true;
               setTimeout(() => onLevelComplete(), 500);
             }
@@ -2190,6 +2268,23 @@ explosions.forEach(explosion => {
         ]);
       }
     }
+    // Rocks drift and bounce around the play field
+    if (rocksRef.current.length > 0) {
+      rocksRef.current = rocksRef.current.map(rock => {
+        let nx = rock.x + rock.vx * deltaTime;
+        let ny = rock.y + rock.vy * deltaTime;
+        let vx = rock.vx;
+        let vy = rock.vy;
+
+        if (nx - rock.r < 0) { nx = rock.r; vx = Math.abs(vx); }
+        if (nx + rock.r > GAME_WIDTH) { nx = GAME_WIDTH - rock.r; vx = -Math.abs(vx); }
+        if (ny - rock.r < 110) { ny = 110 + rock.r; vy = Math.abs(vy); }
+        if (ny + rock.r > 400) { ny = 400 - rock.r; vy = -Math.abs(vy); }
+
+        return { ...rock, x: nx, y: ny, vx, vy };
+      });
+    }
+
     // Update alien ships
     if (alienShips.length > 0 && !levelCompletingRef.current) {
       setAlienShips(prev => {
@@ -3107,6 +3202,50 @@ explosions.forEach(explosion => {
       ctx.restore();
     }
 
+    // ---- Rocks ----
+    for (const rock of rocksRef.current) {
+      ctx.save();
+
+      const grad = ctx.createRadialGradient(
+        rock.x - rock.r * 0.3, rock.y - rock.r * 0.35, rock.r * 0.15,
+        rock.x, rock.y, rock.r,
+      );
+      grad.addColorStop(0, '#b79b7c');
+      grad.addColorStop(0.55, '#7a5f45');
+      grad.addColorStop(1, '#3d2f22');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(rock.x, rock.y, rock.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(30,20,12,0.85)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Craters
+      ctx.fillStyle = 'rgba(60,44,30,0.55)';
+      ctx.beginPath();
+      ctx.arc(rock.x - rock.r * 0.3, rock.y - rock.r * 0.2, rock.r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(rock.x + rock.r * 0.35, rock.y + rock.r * 0.3, rock.r * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Damage cracks
+      if (rock.hp < rock.maxHp) {
+        ctx.strokeStyle = 'rgba(20,12,8,0.8)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(rock.x - rock.r * 0.5, rock.y - rock.r * 0.1);
+        ctx.lineTo(rock.x, rock.y + rock.r * 0.15);
+        ctx.lineTo(rock.x + rock.r * 0.45, rock.y - rock.r * 0.25);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
         // ---- Alien animal containment chamber (code-drawn) ----
         if (cage) {
           const cx = cage.x;
@@ -3243,8 +3382,7 @@ explosions.forEach(explosion => {
                 // Draw balls with premium 3D rendering
     balls.forEach(ball => {
       // Light ball trail — simple circles with alpha
-      const lowRamDevice = isLowRamDevice();
-      if (!lowRamDevice && ball.history && ball.history.length > 1) {
+      if (!LOW_RAM && ball.history && ball.history.length > 1) {
         const hist = ball.history;
         for (let i = 0; i < hist.length - 1; i++) {
           const t = i / hist.length;
