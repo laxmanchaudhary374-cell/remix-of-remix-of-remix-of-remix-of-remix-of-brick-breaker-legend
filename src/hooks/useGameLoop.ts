@@ -11,7 +11,7 @@ import { useEffect, useRef } from 'react';
 export const useGameLoop = (
   callback: (deltaTime: number) => void,
   isRunning: boolean,
-  onFrame?: () => void,
+  onFrame?: (alpha: number) => void,
 ) => {
   const callbackRef = useRef(callback);
   callbackRef.current = callback;
@@ -71,7 +71,7 @@ export const useGameLoop = (
       // Draw only when physics actually advanced this frame.
       // On 90/120 Hz screens this removes the duplicate frames that make the
       // ball look like it is stepping instead of gliding.
-      if (steps > 0) frameRef.current?.();
+      if (steps > 0) frameRef.current?.(accumulatedTime / STEP_MS);
     };
 
     animationFrame = requestAnimationFrame(animate);

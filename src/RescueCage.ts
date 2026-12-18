@@ -2,6 +2,8 @@
  * Place as a visual layer only; gameplay collision & rescue logic stay in the game.
  * animalType: 0 = fox, 1 = rabbit, 2 = owl, 3 = alien critter.
  */
+import { drawCageAnimal } from '@/utils/cageAnimals';
+
 export function drawRescueCage(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -82,94 +84,14 @@ export function drawRescueCage(
 
   // Creature, animated separately behind the front energy bars.
   const kind = ((Math.floor(animalType) % 4) + 4) % 4;
-  const bob = Math.sin(t * 2.5 + kind) * 5;
-  const walk = Math.sin(t * 1.7 + kind) * 13;
-  const blink = Math.sin(t * 0.9 + kind * 1.4) > 0.985;
-
-  ctx.save();
-  ctx.translate(160 + walk, 218 + bob);
-
-  // Feet and lower body.
-  oval(-29, 61, 18, 11, '#314259');
-  oval(29, 61, 18, 11, '#314259');
-
-  const bodyColor = ['#f68a47', '#f5f6fc', '#9d7de5', '#64ddb6'][kind];
-  oval(0, 22, 53, 56, bodyColor);
-  oval(0, 40, 34, 32, kind === 3 ? '#beeedd' : '#ffdda6');
-
-  // Hands reaching towards the viewer, one waving.
-  ctx.save();
-  ctx.translate(-47, 12);
-  ctx.rotate(-0.1);
-  oval(0, 11, 15, 26, bodyColor);
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(45, 8);
-  ctx.rotate(-0.4 + Math.sin(t * 4) * 0.3);
-  oval(0, -13, 15, 28, bodyColor);
-  oval(0, -39, 17, 12, bodyColor);
-  ctx.restore();
-
-  // Head plus ears / wings / antennae.
-  oval(0, -32, 50, 45, bodyColor);
-
-  if (kind === 0) {
-    // Fox: pointed ears and white muzzle.
-    line([[-39, -49], [-32, -96], [-7, -70]], '#f68a47', 19);
-    line([[39, -49], [32, -96], [7, -70]], '#f68a47', 19);
-    oval(0, -13, 29, 19, '#ffe9cf');
-  } else if (kind === 1) {
-    // Rabbit: long floppy ears.
-    ctx.save();
-    ctx.rotate(-0.13);
-    oval(-24, -91, 13, 47, '#f5f6fc');
-    oval(-24, -92, 6, 34, '#f4a2bc');
-    ctx.restore();
-    oval(27, -88, 13, 47, '#f5f6fc');
-    oval(27, -89, 6, 31, '#f4a2bc');
-  } else if (kind === 2) {
-    // Owl: ear tufts and chest feather.
-    line([[-42, -52], [-36, -85], [-14, -68]], '#9d7de5', 15);
-    line([[42, -52], [36, -85], [14, -68]], '#9d7de5', 15);
-    oval(0, -7, 19, 13, '#efbb5f');
-  } else {
-    // Alien critter: antennae with glowing tips.
-    line([[-18, -65], [-29, -91]], '#64ddb6', 5);
-    line([[18, -65], [29, -91]], '#64ddb6', 5);
-    oval(-29, -94, 10, 10, '#00f5e8');
-    oval(29, -94, 10, 10, '#00f5e8');
-  }
-
-  // Face with blinking eyes and worried eyebrows.
-  for (const eyeX of [-19, 19]) {
-    oval(eyeX, -36, kind === 2 ? 14 : 12, blink ? 2 : 15, '#ffffff');
-    if (!blink) {
-      oval(eyeX + 3, -34, 6, 10, '#101c36');
-      oval(eyeX + 5, -38, 2.5, 3.5, '#ffffff');
-    }
-  }
-
-  line([[-30, -61], [-13, -56]], '#4b3450', 3);
-  line([[13, -56], [30, -61]], '#4b3450', 3);
-
-  if (kind === 2) {
-    line([[-9, -14], [0, -4], [9, -14]], '#ffb934', 5);
-  } else {
-    oval(0, -14, 5, 4, '#42384a');
-    ctx.beginPath();
-    ctx.arc(0, -5, 8, 0.1, Math.PI - 0.1);
-    ctx.strokeStyle = '#543b4b';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-
-  // Little heart on the chest.
-  oval(-8, 23, 6, 7, '#eb3e69');
-  oval(1, 23, 6, 7, '#eb3e69');
-  line([[-14, 25], [-3, 37], [7, 25]], '#eb3e69', 7);
-
-  ctx.restore();
+  drawCageAnimal(
+    ctx,
+    160 + Math.sin(t * 1.7 + kind) * 13,
+    218 + Math.sin(t * 2.5 + kind) * 5,
+    1,
+    timeMs,
+    kind,
+  );
 
   // HELP! callout, behind the front rim.
   if (showHelp) {

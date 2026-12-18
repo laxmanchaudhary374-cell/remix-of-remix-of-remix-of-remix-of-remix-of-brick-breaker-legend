@@ -348,7 +348,7 @@ setBricks(newBricks);
     if (gameState.level % 5 === 2) {
       const cageSize = 50;
       const cageX = GAME_WIDTH / 2 - cageSize / 2;
-      const cageYs = [150, 200, 250];
+      const cageYs = [120, 175, 235, 295];
       const cageY = cageYs[Math.floor(Math.random() * cageYs.length)];
 
       const cleared = newBricks.filter(b =>
@@ -528,6 +528,7 @@ lastHudSecondRef.current = -1;
   // Imperative renderer handle (assigned below); called once per animation
   // frame right after the physics update instead of on every React commit.
   const renderRef = useRef<() => void>(() => {});
+  const renderAlphaRef = useRef(1);
 
   
   // Check for level completion (called from the game loop — bricks live in a ref)
@@ -2318,7 +2319,10 @@ explosions.forEach(explosion => {
     // Rendering is handled once per animation frame by useGameLoop.
   }, [gameState.level, createParticles, destroyBrick, onScoreChange, onLevelComplete, onGameOver, setGameState, triggerScreenShake, handleExplosion, checkLevelComplete, fireLaser, isMonster]);
 
-  useGameLoop(gameLoop, gameState.status === 'playing', () => renderRef.current());
+  useGameLoop(gameLoop, gameState.status === 'playing', (alpha) => {
+    renderAlphaRef.current = typeof alpha === 'number' && alpha >= 0 && alpha <= 1 ? alpha : 1;
+    renderRef.current();
+  });
 
   // ---- Single render path -------------------------------------------------
   // The complete drawing body lives here and reads the SAME authoritative refs
@@ -3243,7 +3247,17 @@ explosions.forEach(explosion => {
         ctx.globalAlpha = 1;
       }
 
-      drawPremiumBall(ctx, ball.position.x, ball.position.y, ball.radius, isFireball, isBigBall);
+      let ballDrawX = ball.position.x;
+      let ballDrawY = ball.position.y;
+      const hist = ball.history;
+      const alpha = renderAlphaRef.current;
+      if (hist && hist.length > 1 && alpha < 1) {
+        const prev = hist[hist.length - 2];
+        ballDrawX = prev.x + (ball.position.x - prev.x) * alpha;
+        ballDrawY = prev.y + (ball.position.y - prev.y) * alpha;
+      }
+
+      drawPremiumBall(ctx, ballDrawX, ballDrawY, ball.radius, isFireball, isBigBall);
       
       // Draw electric crackle effect when shock is active
       if (isShock) {
