@@ -61,10 +61,21 @@ interface Robot {
   sprite: number;
   lastShot: number;
   hitFlash: number;
+  lastHit: number;
 }
 
 // Brick entrance animation: bricks fall in and settle before play starts
 const ENTRANCE_MS = 1300;
+const BULLET_THEMES = [
+  { core: '#eaffff', mid: '#00dfff', glow: '#00eaff' },
+  { core: '#fff6cc', mid: '#ff8a00', glow: '#ffb300' },
+  { core: '#ffe6f7', mid: '#ff3ea5', glow: '#ff6ec7' },
+  { core: '#e9ffe9', mid: '#00d95f', glow: '#39ff88' },
+  { core: '#efe6ff', mid: '#6b2dff', glow: '#9b5cff' },
+];
+const getBulletTheme = (level: number) =>
+  BULLET_THEMES[Math.floor(level / 100) % BULLET_THEMES.length];
+
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 const LOW_RAM = isLowRamDevice();
 
@@ -247,6 +258,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const rocksRef = useRef<Rock[]>([]);
   const robotsRef = useRef<Robot[]>([]);
   const robotNextShotRef = useRef(0);
+  const robotWaveRef = useRef(0);
   const robotFireIndexRef = useRef(0);
   const robotsSpawnedRef = useRef(false);
   const levelHadBricksRef = useRef(false);
@@ -470,6 +482,7 @@ setBricks(newBricks);
     alienSpawnedRef.current = false;
     robotsRef.current = [];
     robotsSpawnedRef.current = false;
+    robotWaveRef.current = 0;
     levelHadBricksRef.current = false;
         alienWaveRef.current = 0;
     alienNextWaveRef.current = 0;
@@ -1683,6 +1696,41 @@ paddleRef.current = {
 if (!levelCompletingRef.current) {
 setLasers(prevLasers => {
   return prevLasers.filter(laser => {
+    // Laser vs robots
+    for (const robot of robotsRef.current) {
+      const w = robot.big ? 60 : 40;
+      const h = robot.big ? 100 : 66;
+
+      if (
+        laser.x >= robot.x && laser.x <= robot.x + w &&
+        laser.y >= robot.y && laser.y <= robot.y + h
+      ) {
+        createParticles(laser.x, laser.y, '#9be7ff', 6);
+        const hp = robot.hp - 1;
+
+        if (hp <= 0) {
+          createParticles(robot.x + w / 2, robot.y + h / 2, '#ff8a3d', 12);
+          setExplosions(prev => [...prev, {
+            id: generateId(),
+            x: robot.x + w / 2,
+            y: robot.y + h / 2,
+            radius: 6,
+            maxRadius: 60,
+            life: 1,
+          }]);
+          triggerScreenShake(8);
+          audioManager.playExplosion();
+          robotsRef.current = robotsRef.current.filter(r => r.id !== robot.id);
+        } else {
+          robotsRef.current = robotsRef.current.map(r =>
+            r.id === robot.id ? { ...r, hp, hitFlash: 1, lastHit: gameTime } : r
+          );
+        }
+
+        return false;
+      }
+    }
+
     // Laser vs rocks
     for (const rock of rocksRef.current) {
       const dx = laser.x - rock.x;
@@ -1808,10 +1856,14 @@ setLasers(prevLasers => {
       }));
     }
 
-    // Ball vs robots
+    // Ball vs robots (with hit cooldown so one touch = one hit)
     if (robotsRef.current.length > 0) {
       setBalls(prevBalls => prevBalls.map(ball => {
+        let bounced = false;
+
         robotsRef.current = robotsRef.current.map(robot => {
+          if (bounced) return robot;
+
           const w = robot.big ? 60 : 40;
           const h = robot.big ? 100 : 66;
           const cx = robot.x + w / 2;
@@ -1822,8 +1874,11 @@ setLasers(prevLasers => {
             Math.abs(ball.position.y - cy) > h / 2 + ball.radius
           ) return robot;
 
+          if (gameTime - (robot.lastHit || 0) < 0.35) return robot;
+
           const hp = robot.hp - 1;
           createParticles(cx, cy, '#ffd166', 5);
+          bounced = true;
 
           if (hp <= 0) {
             createParticles(cx, cy, '#ff8a3d', 12);
@@ -1836,8 +1891,12 @@ setLasers(prevLasers => {
             return { ...robot, hp: 0 };
           }
 
-          return { ...robot, hp, hitFlash: 1 };
+          return { ...robot, hp, hitFlash: 1, lastHit: gameTime };
         }).filter(r => r.hp > 0);
+
+        if (bounced) {
+          return { ...ball, velocity: { dx: ball.velocity.dx, dy: -Math.abs(ball.velocity.dy) } };
+        }
         return ball;
       }));
     }
@@ -2396,13 +2455,14 @@ explosions.forEach(explosion => {
               x: 40 + Math.random() * (GAME_WIDTH - 120),
               y: 80 + Math.random() * 80,
               big: p.big,
-              hp: p.big ? 4 : 1,
-              maxHp: p.big ? 4 : 1,
+              hp: p.big ? 4 : 2,
+              maxHp: p.big ? 4 : 2,
               vx: (Math.random() < 0.5 ? -1 : 1) * speed * 0.8,
               vy: (Math.random() - 0.5) * 30,
               sprite: (i * 2 + Math.floor(Math.random() * 2)) % ROBOT_SPRITES.length,
               lastShot: gameTime,
               hitFlash: 0,
+              lastHit: 0,
             },
           ];
           audioManager.playShipArrive();
@@ -2612,6 +2672,22 @@ explosions.forEach(explosion => {
 
         return { ...robot, x: nx, y: ny, vx, vy, hitFlash: Math.max(0, robot.hitFlash - deltaTime * 4) };
       });
+    }
+
+    // Send another wave once all robots are destroyed
+    if (
+      gameState.level % 10 === 8 &&
+      robotsSpawnedRef.current &&
+      robotsRef.current.length === 0 &&
+      robotWaveRef.current < 2 &&
+      !levelCompletingRef.current
+    ) {
+      robotWaveRef.current += 1;
+      robotsSpawnedRef.current = false;
+      setTimeout(() => {
+        robotsSpawnedRef.current = true;
+        spawnRobotWave();
+      }, 1200);
     }
 
     // Update alien bullets
@@ -3356,25 +3432,28 @@ explosions.forEach(explosion => {
 
     // Premium cyan energy laser bolts
     lasers.forEach(laser => {
-      ctx.save();
-
+      const theme = getBulletTheme(gameState.level);
       const boltX = laser.x;
       const boltY = laser.y;
 
-      const trail = ctx.createLinearGradient(boltX, boltY + 18, boltX, boltY - 3);
-      trail.addColorStop(0, 'rgba(0,120,255,0)');
-      trail.addColorStop(1, 'rgba(0,220,255,0.65)');
+      ctx.save();
 
+      const trail = ctx.createLinearGradient(boltX, boltY + 20, boltX, boltY - 4);
+      trail.addColorStop(0, 'rgba(0,0,0,0)');
+      trail.addColorStop(1, theme.glow);
+
+      ctx.globalAlpha = 0.7;
       ctx.fillStyle = trail;
-      ctx.fillRect(boltX - 3, boltY - 3, 6, 21);
+      ctx.fillRect(boltX - 4, boltY - 4, 8, 24);
+      ctx.globalAlpha = 1;
 
-      ctx.shadowColor = '#00eaff';
-      ctx.shadowBlur = 10;
-      ctx.fillStyle = '#eaffff';
-      ctx.fillRect(boltX - 1.5, boltY - 4, 3, 14);
+      ctx.shadowColor = theme.glow;
+      ctx.shadowBlur = 11;
+      ctx.fillStyle = theme.core;
+      ctx.fillRect(boltX - 1.6, boltY - 5, 3.2, 15);
 
-      ctx.fillStyle = '#00dfff';
-      ctx.fillRect(boltX - 2.5, boltY, 5, 9);
+      ctx.fillStyle = theme.mid;
+      ctx.fillRect(boltX - 2.6, boltY, 5.2, 10);
 
       ctx.restore();
     });
@@ -3567,35 +3646,72 @@ explosions.forEach(explosion => {
       // ---- Draw alien bullets (fireballs) ----
     for (const bullet of alienBullets) {
       if ((bullet as any).kind === 'robot') {
+        const theme = getBulletTheme(gameState.level);
+        const bx = bullet.x + bullet.width / 2;
+        const by = bullet.y;
+
         ctx.save();
-        ctx.shadowColor = '#39e6ff';
-        ctx.shadowBlur = 8;
-        ctx.fillStyle = '#d9fbff';
-        ctx.fillRect(bullet.x - 1.5, bullet.y, 3, 12);
-        ctx.fillStyle = '#29c8ff';
-        ctx.fillRect(bullet.x - 2.5, bullet.y + 3, 5, 8);
+
+        // outer glow trail
+        const trail = ctx.createLinearGradient(bx, by - 14, bx, by + 18);
+        trail.addColorStop(0, 'rgba(255,255,255,0)');
+        trail.addColorStop(0.5, theme.glow);
+        trail.addColorStop(1, 'rgba(255,255,255,0)');
+
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = trail;
+        ctx.fillRect(bx - 4, by - 14, 8, 32);
+        ctx.globalAlpha = 1;
+
+        // core bolt
+        ctx.shadowColor = theme.glow;
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = theme.mid;
+        ctx.beginPath();
+        ctx.roundRect(bx - 3, by, 6, 16, 3);
+        ctx.fill();
+
+        // white-hot centre
+        ctx.shadowBlur = 4;
+        ctx.fillStyle = theme.core;
+        ctx.fillRect(bx - 1.2, by + 2, 2.4, 11);
+
         ctx.restore();
         continue;
       }
 
-      const bx = bullet.x + bullet.width / 2;
-      const by = bullet.y + bullet.height / 2;
+      const theme = getBulletTheme(gameState.level);
+      const bx = bullet.x + (bullet.width || 8) / 2;
+      const by = bullet.y + (bullet.height || 8) / 2;
+      const r = Math.max(bullet.width, bullet.height) * 0.75;
+
       ctx.save();
-      // trail
-      const grad = ctx.createLinearGradient(bx, by - 22, bx, by + 6);
-      grad.addColorStop(0, 'rgba(255,120,0,0)');
-      grad.addColorStop(1, 'rgba(255,90,0,0.55)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(bx - 3, by - 22, 6, 24);
-      // core
-      const core = ctx.createRadialGradient(bx, by, 1, bx, by, 9);
-      core.addColorStop(0, '#fff3b0');
-      core.addColorStop(0.45, '#ffaa22');
-      core.addColorStop(1, 'rgba(255,60,0,0)');
-      ctx.fillStyle = core;
+
+      const halo = ctx.createRadialGradient(bx, by, r * 0.2, bx, by, r * 2);
+      halo.addColorStop(0, theme.core);
+      halo.addColorStop(0.45, theme.mid);
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(bx, by, 9, 0, Math.PI * 2);
+      ctx.arc(bx, by, r * 2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.shadowColor = theme.glow;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = theme.mid;
+      ctx.beginPath();
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = theme.core;
+      ctx.beginPath();
+      ctx.arc(bx, by, r * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.restore();
     }
     
