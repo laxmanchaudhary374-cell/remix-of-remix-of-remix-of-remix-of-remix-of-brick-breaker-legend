@@ -246,6 +246,8 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const [bricksRef, setBricks] = useRefState<Brick[]>([]);
   const rocksRef = useRef<Rock[]>([]);
   const robotsRef = useRef<Robot[]>([]);
+  const robotNextShotRef = useRef(0);
+  const robotFireIndexRef = useRef(0);
   const robotsSpawnedRef = useRef(false);
   const levelHadBricksRef = useRef(false);
   const [powerUpsRef, setPowerUps] = useRefState<PowerUp[]>([]);
@@ -2394,8 +2396,8 @@ explosions.forEach(explosion => {
               x: 40 + Math.random() * (GAME_WIDTH - 120),
               y: 80 + Math.random() * 80,
               big: p.big,
-              hp: p.big ? 4 : 2,
-              maxHp: p.big ? 4 : 2,
+              hp: p.big ? 4 : 1,
+              maxHp: p.big ? 4 : 1,
               vx: (Math.random() < 0.5 ? -1 : 1) * speed * 0.8,
               vy: (Math.random() - 0.5) * 30,
               sprite: (i * 2 + Math.floor(Math.random() * 2)) % ROBOT_SPRITES.length,
@@ -2451,26 +2453,32 @@ explosions.forEach(explosion => {
         ]);
       }
     }
-    // Robot firing — plasma bolts, faster every 50 levels
+    // Robot firing — ONE robot at a time, like the ships
     if (robotsRef.current.length > 0) {
       const interval = Math.max(2.5, 7 - Math.floor(gameState.level / 50) * 1.2);
       const boltSpeed = 170 + Math.floor(gameState.level / 50) * 45;
 
-      robotsRef.current.forEach(robot => {
-        if (gameTime - (robot.lastShot || 0) < interval) return;
-        robot.lastShot = gameTime;
+      if (robotNextShotRef.current === 0) robotNextShotRef.current = gameTime + 1.5;
 
-        setAlienBullets(prev => [...prev, {
-          id: generateId(),
-          x: robot.x + (robot.big ? 26 : 18),
-          y: robot.y + (robot.big ? 96 : 64),
-          width: 6,
-          height: 14,
-          speed: boltSpeed,
-          vx: 0,
-          kind: 'robot',
-        } as any]);
-      });
+      if (gameTime >= robotNextShotRef.current) {
+        const shooter = robotsRef.current[robotFireIndexRef.current % robotsRef.current.length];
+
+        if (shooter) {
+          robotFireIndexRef.current += 1;
+          robotNextShotRef.current = gameTime + interval;
+
+          setAlienBullets(prev => [...prev, {
+            id: generateId(),
+            x: shooter.x + (shooter.big ? 26 : 18),
+            y: shooter.y + (shooter.big ? 96 : 64),
+            width: 6,
+            height: 14,
+            speed: boltSpeed,
+            vx: 0,
+            kind: 'robot',
+          } as any]);
+        }
+      }
     }
     // Rocks drift and bounce around the play field
     if (rocksRef.current.length > 0) {
@@ -3439,31 +3447,59 @@ explosions.forEach(explosion => {
       const drawH = robot.big ? 100 : 66;
       const drawW = drawH * (img.naturalWidth / img.naturalHeight);
 
-      ctx.save();
+      const sway = Math.sin(gameTime * 2.2 + robot.x * 0.05) * 2;
+      const bob = Math.sin(gameTime * 3.1 + robot.y * 0.04) * 2;
+      const tilt = Math.sin(gameTime * 1.6 + robot.x * 0.03) * 0.05;
+      const bx = robot.x + sway;
+      const by = robot.y + bob;
 
-      // Exhaust flame under the feet
-      const flame = ctx.createLinearGradient(0, robot.y + drawH * 0.78, 0, robot.y + drawH * 1.25);
-      flame.addColorStop(0, 'rgba(255,240,180,0.95)');
-      flame.addColorStop(0.4, 'rgba(255,150,40,0.8)');
-      flame.addColorStop(1, 'rgba(255,60,0,0)');
+      // ---- live jet flames: longer when rising, shorter when descending ----
+      const rising = robot.vy < -0.5 ? 1 : robot.vy > 0.5 ? 0.35 : 0.65;
+      const flameLen = (robot.big ? 46 : 30) * rising;
 
-      ctx.fillStyle = flame;
-      ctx.beginPath();
-      ctx.moveTo(robot.x + drawW * 0.3, robot.y + drawH * 0.8);
-      ctx.lineTo(robot.x + drawW * 0.7, robot.y + drawH * 0.8);
-      ctx.lineTo(robot.x + drawW * 0.5, robot.y + drawH * 1.22);
-      ctx.closePath();
-      ctx.fill();
+      for (const fx of [0.34, 0.66]) {
+        const fcx = bx + drawW * fx;
+        const fcy = by + drawH * 0.9;
 
-      if (robot.hitFlash > 0) {
-        ctx.globalAlpha = 0.65 + 0.35 * Math.sin(gameTime * 30);
+        for (let k = 0; k < 3; k++) {
+          const t = gameTime * 14 + k * 1.9 + fx * 10;
+          const flick = 0.65 + 0.35 * Math.sin(t);
+          const len = flameLen * flick * (1 - k * 0.22);
+          const w = (robot.big ? 7 : 5) * (0.8 + 0.2 * Math.sin(t * 1.4));
+
+          const g = ctx.createLinearGradient(fcx, fcy, fcx, fcy + len);
+          g.addColorStop(0, 'rgba(255,255,230,0.95)');
+          g.addColorStop(0.3, 'rgba(255,190,60,0.85)');
+          g.addColorStop(0.7, 'rgba(255,90,20,0.5)');
+          g.addColorStop(1, 'rgba(255,40,0,0)');
+
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(fcx - w, fcy);
+          ctx.quadraticCurveTo(fcx, fcy + len * 0.6, fcx, fcy + len);
+          ctx.quadraticCurveTo(fcx, fcy + len * 0.6, fcx + w, fcy);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
-      ctx.drawImage(img, robot.x, robot.y, drawW, drawH);
+
+      // ---- body (always fully opaque) ----
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.translate(bx + drawW / 2, by + drawH / 2);
+      ctx.rotate(tilt);
+
+      const dying = robot.maxHp > 1 && robot.hp === 1;
+      ctx.globalAlpha = dying ? 0.6 + 0.4 * Math.abs(Math.sin(gameTime * 9)) : 1;
+
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.globalAlpha = 1;
 
-      for (let i = 0; i < robot.maxHp; i++) {
-        ctx.fillStyle = i < robot.hp ? '#ff4757' : 'rgba(255,255,255,0.2)';
-        ctx.fillRect(robot.x + 4 + i * 8, robot.y - 8, 6, 3);
+      if (dying) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(255,40,40,${0.16 + 0.2 * Math.abs(Math.sin(gameTime * 9))})`;
+        ctx.fillRect(-drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.globalCompositeOperation = 'source-over';
       }
 
       ctx.restore();
