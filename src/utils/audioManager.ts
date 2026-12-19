@@ -379,7 +379,6 @@ startMonsterMusic(): void {
 
   setBossMode(on: boolean, level: number = 10): void {
     this.bossLevel = level;
-    if (this.bossMode === on) return;
     this.bossMode = on;
 
     if (this.bossPulse !== null) {
@@ -387,29 +386,16 @@ startMonsterMusic(): void {
       this.bossPulse = null;
     }
 
-    if (on) {
-      this.applyMusicGain();
-      if (this.backgroundMusic) {
-        try { this.backgroundMusic.stop(); } catch {}
-        this.backgroundMusic = null;
-      }
-      // Dramatic entrance roar when boss mode starts
-      this.playMonsterRoar();
+    this.applyMusicGain();
 
-      const bossThemes = [
-        [110, 103.8, 98, 87.3, 82.4, 87.3, 98, 103.8],
-        [87.3, 98, 110, 116.5, 130.8, 116.5, 110, 98],
-        [73.4, 82.4, 92.5, 103.8, 116.5, 103.8, 92.5, 82.4],
-        [130.8, 123.5, 110, 103.8, 92.5, 103.8, 110, 123.5],
-        [65.4, 73.4, 87.3, 98, 110, 98, 87.3, 73.4],
-      ];
-    } else {
-      this.applyMusicGain();
-      if (this.isMusicPlaying && this._masterVolume > 0 && !document.hidden) {
-        this.playMusicFromBuffer();
-      }
+    if (
+      !this.backgroundMusic &&
+      this.isMusicPlaying &&
+      this._masterVolume > 0 &&
+      !document.hidden
+    ) {
+      this.playMusicFromBuffer();
     }
-    this.bossPulse = null;
   }
 
   stopBackgroundMusic(): void {
