@@ -28,7 +28,6 @@ import {
     applyRowColors,
 } from '@/utils/gameUtils';
 import { drawPremiumBrick, drawPremiumPaddle, drawPremiumBall } from '@/utils/brickRenderer';
-import { drawAsteroid } from '@/utils/asteroidRenderer';
 import { drawRescueCage } from '@/RescueCage';
 import {
   isMonsterLevel, getMonsterName, getMonsterSpeed,
@@ -46,8 +45,7 @@ interface Rock {
   maxHp: number;
   vx: number;
   vy: number;
-  seed: number;
-  style: 'gold' | 'lava' | 'brown' | 'grey';
+  sprite: number;
   rotation: number;
 }
 
@@ -81,11 +79,30 @@ import shipOrange from '@/assets/ship_orange.png';
 import shipCyan from '@/assets/ship_cyan.png';
 import shipDark from '@/assets/ship_dark.png';
 import shipSilver from '@/assets/ship_silver.png';
+import rockSilver from '@/assets/asteroid_silver.png';
+import rockBlue from '@/assets/asteroid_blue.png';
+import rockOrange from '@/assets/asteroid_orange.png';
+import rockGreen from '@/assets/asteroid_green.png';
+import rockGold from '@/assets/asteroid_gold.png';
+import rockDiamond from '@/assets/asteroid_diamond.png';
+import rockLavaBrown from '@/assets/asteroid_lava_brown.png';
+import rockLavaRed from '@/assets/asteroid_lava_red.png';
+import rockA from '@/assets/asteroid_rock_a.png';
+import rockB from '@/assets/asteroid_rock_b.png';
 const SHIP_SPRITES = [
   shipRed, shipGreen, shipPurple, shipGold,
   shipOrange, shipCyan, shipDark, shipSilver,
 ];
 const shipImages = SHIP_SPRITES.map((src) => {
+  const img = new Image();
+  img.src = src;
+  return img;
+});
+const ROCK_SPRITES = [
+  rockSilver, rockBlue, rockOrange, rockGreen, rockGold,
+  rockDiamond, rockLavaBrown, rockLavaRed, rockA, rockB,
+];
+const rockImages = ROCK_SPRITES.map((src) => {
   const img = new Image();
   img.src = src;
   return img;
@@ -386,26 +403,29 @@ setBricks(newBricks);
     }
       // Rocks appear two levels after each cage level
       if (gameState.level % 5 === 4) {
-        const rockCount = 3 + Math.floor(Math.random() * 3); // 3 to 5
-        const ROCK_STYLES: Array<'gold' | 'lava' | 'brown' | 'grey'> = ['gold', 'lava', 'brown', 'grey'];
-
-        rocksRef.current = Array.from({ length: rockCount }, (_, i) => {
-          const big = Math.random() < 0.5;
-          const r = big ? 26 : 17;
+      // Rocks: always 4 per level — 2 small (2 hits) and 2 big (4 hits)
+      const makeRock = (big: boolean, index: number) => {
+        const r = big ? 27 : 17;
           return {
             id: generateId(),
-            x: 45 + Math.random() * (GAME_WIDTH - 90),
+          x: 50 + Math.random() * (GAME_WIDTH - 100),
             y: 150 + Math.random() * 210,
             r,
             hp: big ? 4 : 2,
             maxHp: big ? 4 : 2,
-            vx: (Math.random() < 0.5 ? -1 : 1) * (35 + Math.random() * 35),
+          vx: (Math.random() < 0.5 ? -1 : 1) * (35 + Math.random() * 30),
             vy: (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 25),
-            seed: 1000 + Math.floor(Math.random() * 900000) + i,
-            style: ROCK_STYLES[Math.floor(Math.random() * ROCK_STYLES.length)],
+          sprite: (index * 3 + Math.floor(Math.random() * 3)) % ROCK_SPRITES.length,
             rotation: Math.random() * Math.PI * 2,
           };
-        });
+      };
+
+      rocksRef.current = [
+        makeRock(false, 0),
+        makeRock(false, 1),
+        makeRock(true, 2),
+        makeRock(true, 3),
+      ];
       } else {
         rocksRef.current = [];
       }
@@ -1618,6 +1638,33 @@ paddleRef.current = {
 if (!levelCompletingRef.current) {
 setLasers(prevLasers => {
   return prevLasers.filter(laser => {
+    // Laser vs rocks
+    for (const rock of rocksRef.current) {
+      const dx = laser.x - rock.x;
+      const dy = laser.y - rock.y;
+      if (dx * dx + dy * dy <= rock.r * rock.r) {
+        createParticles(laser.x, laser.y, '#ffb347', 6);
+        const hp = rock.hp - 1;
+        if (hp <= 0) {
+          createParticles(rock.x, rock.y, '#ffb347', 10);
+          createParticles(rock.x, rock.y, '#8a6b4f', 8);
+          setExplosions(prev => [...prev, {
+            id: generateId(),
+            x: rock.x,
+            y: rock.y,
+            radius: 6,
+            maxRadius: rock.r * 3,
+            life: 1,
+          }]);
+          triggerScreenShake(6);
+          audioManager.playExplosion();
+          rocksRef.current = rocksRef.current.filter(r => r.id !== rock.id);
+        } else {
+          rocksRef.current = rocksRef.current.map(r => r.id === rock.id ? { ...r, hp } : r);
+        }
+        return false;
+      }
+    }
           if (cage && !cage.freed &&
           laser.x >= cage.x && laser.x <= cage.x + cage.size &&
           laser.y >= cage.y && laser.y <= cage.y + cage.size) {
@@ -1696,6 +1743,17 @@ setLasers(prevLasers => {
           const hp = rock.hp - 1;
           if (hp <= 0) {
             createParticles(rock.x, rock.y, '#8a6b4f', 8);
+            createParticles(rock.x, rock.y, '#ffb347', 10);
+            setExplosions(prev => [...prev, {
+              id: generateId(),
+              x: rock.x,
+              y: rock.y,
+              radius: 6,
+              maxRadius: rock.r * 3,
+              life: 1,
+            }]);
+            triggerScreenShake(6);
+            audioManager.playExplosion();
             return [];
           }
           return [{ ...rock, hp }];
@@ -3221,9 +3279,20 @@ explosions.forEach(explosion => {
       ctx.restore();
     }
 
-    // ---- Rocks (procedural asteroids) ----
+    // ---- Rocks (HD asteroid sprites) ----
     for (const rock of rocksRef.current) {
-      drawAsteroid(ctx, rock.x, rock.y, rock.r, rock.rotation, rock.seed, rock.style);
+      const img = rockImages[rock.sprite % rockImages.length];
+      if (!img || !img.complete || img.naturalWidth === 0) continue;
+
+      const size = rock.r * 2.3;
+
+      ctx.save();
+      ctx.translate(rock.x, rock.y);
+      ctx.rotate(rock.rotation);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, -size / 2, -size / 2, size, size);
+      ctx.restore();
     }
 
         // ---- Alien animal containment chamber (code-drawn) ----
