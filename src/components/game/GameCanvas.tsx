@@ -49,6 +49,20 @@ interface Rock {
   rotation: number;
 }
 
+interface Robot {
+  id: string;
+  x: number;
+  y: number;
+  big: boolean;
+  hp: number;
+  maxHp: number;
+  vx: number;
+  vy: number;
+  sprite: number;
+  lastShot: number;
+  hitFlash: number;
+}
+
 // Brick entrance animation: bricks fall in and settle before play starts
 const ENTRANCE_MS = 1300;
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -79,6 +93,15 @@ import shipOrange from '@/assets/ship_orange.png';
 import shipCyan from '@/assets/ship_cyan.png';
 import shipDark from '@/assets/ship_dark.png';
 import shipSilver from '@/assets/ship_silver.png';
+import robotRed from '@/assets/robot_red.png';
+import robotSilver from '@/assets/robot_silver.png';
+import robotPurple from '@/assets/robot_purple.png';
+import robotGreen from '@/assets/robot_green.png';
+import robotOrange from '@/assets/robot_orange.png';
+import robotGold from '@/assets/robot_gold.png';
+import robotBlue from '@/assets/robot_blue.png';
+import robotBlack from '@/assets/robot_black.png';
+import robotCyan from '@/assets/robot_cyan.png';
 import rockSilver from '@/assets/asteroid_silver.png';
 import rockBlue from '@/assets/asteroid_blue.png';
 import rockOrange from '@/assets/asteroid_orange.png';
@@ -94,6 +117,15 @@ const SHIP_SPRITES = [
   shipOrange, shipCyan, shipDark, shipSilver,
 ];
 const shipImages = SHIP_SPRITES.map((src) => {
+  const img = new Image();
+  img.src = src;
+  return img;
+});
+const ROBOT_SPRITES = [
+  robotRed, robotSilver, robotPurple, robotGreen, robotOrange,
+  robotGold, robotBlue, robotBlack, robotCyan,
+];
+const robotImages = ROBOT_SPRITES.map((src) => {
   const img = new Image();
   img.src = src;
   return img;
@@ -213,6 +245,9 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const [ballsRef, setBalls] = useRefState<Ball[]>([]);
   const [bricksRef, setBricks] = useRefState<Brick[]>([]);
   const rocksRef = useRef<Rock[]>([]);
+  const robotsRef = useRef<Robot[]>([]);
+  const robotsSpawnedRef = useRef(false);
+  const levelHadBricksRef = useRef(false);
   const [powerUpsRef, setPowerUps] = useRefState<PowerUp[]>([]);
   const powerUpsDroppedThisLevelRef = useRef(0);
   const gameTimeRef = useRef(0);
@@ -384,7 +419,7 @@ useEffect(() => {
     bricksRef.current = newBricks;
 setBricks(newBricks);
             // Cage levels: 7, 12, 17, 22 ... (every 5th level + 2)
-    if (gameState.level % 5 === 2) {
+    if (gameState.level % 10 === 2) {
       const cageSize = 50;
       const cageX = GAME_WIDTH / 2 - cageSize / 2;
       const cageYs = [120, 175, 235, 295];
@@ -402,7 +437,7 @@ setBricks(newBricks);
       setCage(null);
     }
       // Rocks appear two levels after each cage level
-      if (gameState.level % 5 === 4) {
+      if (gameState.level % 10 === 4) {
       // Rocks: always 4 per level — 2 small (2 hits) and 2 big (4 hits)
       const makeRock = (big: boolean, index: number) => {
         const r = big ? 27 : 17;
@@ -431,6 +466,9 @@ setBricks(newBricks);
       }
     planeSpawnedRef.current = false;
     alienSpawnedRef.current = false;
+    robotsRef.current = [];
+    robotsSpawnedRef.current = false;
+    levelHadBricksRef.current = false;
         alienWaveRef.current = 0;
     alienNextWaveRef.current = 0;
     // Monster level setup
@@ -463,7 +501,7 @@ setBricks(newBricks);
     setPlane(null);
     setAlienShips([]);
     setAlienBullets([]);
-      rocksRef.current = gameState.level % 5 === 4 ? rocksRef.current : [];
+      rocksRef.current = gameState.level % 10 === 4 ? rocksRef.current : [];
 
     // Clear all power-up flags
     setIsFireball(false);
@@ -608,14 +646,19 @@ lastHudSecondRef.current = -1;
     if (bricks.length === 0) return;
 
     const remainingBricks = bricks.filter(b => !b.destroyed && b.type !== 'indestructible');
-    const hadBricks = prevBrickCountRef.current > 0;
+    if (bricks.length > 0) levelHadBricksRef.current = true;
+    const hadBricks = levelHadBricksRef.current;
 
     // Update tracker FIRST so the next render has the correct baseline
     prevBrickCountRef.current = remainingBricks.length;
 
     // Level completes when all bricks are destroyed (alien ships are bonus, not required)
         const cageStillLocked = cageRef.current && !cageRef.current.freed;
-    if (canCompleteLevelAfterBrickClear(remainingBricks.length, hadBricks, Boolean(cageStillLocked)) && rocksRef.current.length === 0) {
+    if (
+      canCompleteLevelAfterBrickClear(remainingBricks.length, hadBricks, Boolean(cageStillLocked)) &&
+      rocksRef.current.length === 0 &&
+      robotsRef.current.length === 0
+    ) {
       levelCompletingRef.current = true;
       setPaddle(prev => ({ ...prev, hasLaser: false }));
       setLasers([]);
@@ -1677,7 +1720,7 @@ setLasers(prevLasers => {
           audioManager.playMonkeyHappy();
           setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
                     const remainingBreakableBricks = bricksRef.current.filter(b => !b.destroyed && b.type !== 'indestructible').length;
-                    if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false) && rocksRef.current.length === 0) {
+                    if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false) && rocksRef.current.length === 0 && robotsRef.current.length === 0) {
             levelCompletingRef.current = true;
             setTimeout(() => onLevelComplete(), 500);
                     }
@@ -1760,6 +1803,40 @@ setLasers(prevLasers => {
         });
 
         return hitRock ? ball : ball;
+      }));
+    }
+
+    // Ball vs robots
+    if (robotsRef.current.length > 0) {
+      setBalls(prevBalls => prevBalls.map(ball => {
+        robotsRef.current = robotsRef.current.map(robot => {
+          const w = robot.big ? 60 : 40;
+          const h = robot.big ? 100 : 66;
+          const cx = robot.x + w / 2;
+          const cy = robot.y + h / 2;
+
+          if (
+            Math.abs(ball.position.x - cx) > w / 2 + ball.radius ||
+            Math.abs(ball.position.y - cy) > h / 2 + ball.radius
+          ) return robot;
+
+          const hp = robot.hp - 1;
+          createParticles(cx, cy, '#ffd166', 5);
+
+          if (hp <= 0) {
+            createParticles(cx, cy, '#ff8a3d', 12);
+            setExplosions(prev => [...prev, {
+              id: generateId(),
+              x: cx, y: cy, radius: 6, maxRadius: 60, life: 1,
+            }]);
+            triggerScreenShake(8);
+            audioManager.playExplosion();
+            return { ...robot, hp: 0 };
+          }
+
+          return { ...robot, hp, hitFlash: 1 };
+        }).filter(r => r.hp > 0);
+        return ball;
       }));
     }
 
@@ -2257,7 +2334,7 @@ explosions.forEach(explosion => {
             audioManager.playMonkeyHappy();
             setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
             const remainingBreakableBricks = bricksRef.current.filter(b => !b.destroyed && b.type !== 'indestructible').length;
-            if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false) && rocksRef.current.length === 0) {
+            if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false) && rocksRef.current.length === 0 && robotsRef.current.length === 0) {
               levelCompletingRef.current = true;
               setTimeout(() => onLevelComplete(), 500);
             }
@@ -2271,7 +2348,7 @@ explosions.forEach(explosion => {
       }
 
     // ---- Alien ships: waves that grow with the level ----
-    const shipLevel = gameState.level % 5 === 0;
+    const shipLevel = gameState.level % 10 === 6;
     const baseShipCount = gameState.level <= 50 ? 2 : gameState.level <= 100 ? 3 : 4;
     const maxWaves = 3;
 
@@ -2301,6 +2378,42 @@ explosions.forEach(explosion => {
         }, i * 1000);
       }
     };
+
+    const spawnRobotWave = () => {
+      const speed = 40 + Math.min(gameState.level * 0.6, 80);
+      const patterns: Array<{ big: boolean }> = [
+        { big: false }, { big: false }, { big: true }, { big: true },
+      ];
+
+      patterns.forEach((p, i) => {
+        setTimeout(() => {
+          robotsRef.current = [
+            ...robotsRef.current,
+            {
+              id: generateId(),
+              x: 40 + Math.random() * (GAME_WIDTH - 120),
+              y: 80 + Math.random() * 80,
+              big: p.big,
+              hp: p.big ? 4 : 2,
+              maxHp: p.big ? 4 : 2,
+              vx: (Math.random() < 0.5 ? -1 : 1) * speed * 0.8,
+              vy: (Math.random() - 0.5) * 30,
+              sprite: (i * 2 + Math.floor(Math.random() * 2)) % ROBOT_SPRITES.length,
+              lastShot: gameTime,
+              hitFlash: 0,
+            },
+          ];
+          audioManager.playShipArrive();
+        }, i * 1000);
+      });
+    };
+
+    const robotLevel = gameState.level % 10 === 8;
+
+    if (robotLevel && !levelCompletingRef.current && !robotsSpawnedRef.current && gameTime > 2) {
+      robotsSpawnedRef.current = true;
+      spawnRobotWave();
+    }
 
     if (shipLevel && !levelCompletingRef.current) {
       if (!alienSpawnedRef.current && gameTime > 2) {
@@ -2338,6 +2451,27 @@ explosions.forEach(explosion => {
         ]);
       }
     }
+    // Robot firing — plasma bolts, faster every 50 levels
+    if (robotsRef.current.length > 0) {
+      const interval = Math.max(2.5, 7 - Math.floor(gameState.level / 50) * 1.2);
+      const boltSpeed = 170 + Math.floor(gameState.level / 50) * 45;
+
+      robotsRef.current.forEach(robot => {
+        if (gameTime - (robot.lastShot || 0) < interval) return;
+        robot.lastShot = gameTime;
+
+        setAlienBullets(prev => [...prev, {
+          id: generateId(),
+          x: robot.x + (robot.big ? 26 : 18),
+          y: robot.y + (robot.big ? 96 : 64),
+          width: 6,
+          height: 14,
+          speed: boltSpeed,
+          vx: 0,
+          kind: 'robot',
+        } as any]);
+      });
+    }
     // Rocks drift and bounce around the play field
     if (rocksRef.current.length > 0) {
       rocksRef.current = rocksRef.current.map(rock => {
@@ -2357,7 +2491,7 @@ explosions.forEach(explosion => {
           y: ny,
           vx,
           vy,
-          rotation: rock.rotation + (Math.abs(vx) + Math.abs(vy)) * 0.0009 * deltaTime * 60,
+          rotation: rock.rotation + (rock.sprite % 2 === 0 ? 1 : -1) * 0.22 * deltaTime,
         };
       });
     }
@@ -2451,6 +2585,24 @@ explosions.forEach(explosion => {
 
         // Remove destroyed ships (keep for a frame to render explosion)
         return updated.filter(s => s.hp > 0 || s.hitFlash > 0);
+      });
+    }
+
+    // Robots drift and bounce in the upper play field
+    if (robotsRef.current.length > 0) {
+      robotsRef.current = robotsRef.current.map(robot => {
+        const halfW = robot.big ? 30 : 20;
+        let nx = robot.x + robot.vx * deltaTime;
+        let ny = robot.y + robot.vy * deltaTime;
+        let vx = robot.vx;
+        let vy = robot.vy;
+
+        if (nx < 10) { nx = 10; vx = Math.abs(vx); }
+        if (nx > GAME_WIDTH - halfW * 2 - 10) { nx = GAME_WIDTH - halfW * 2 - 10; vx = -Math.abs(vx); }
+        if (ny < 60) { ny = 60; vy = Math.abs(vy); }
+        if (ny > 190) { ny = 190; vy = -Math.abs(vy); }
+
+        return { ...robot, x: nx, y: ny, vx, vy, hitFlash: Math.max(0, robot.hitFlash - deltaTime * 4) };
       });
     }
 
@@ -3279,6 +3431,44 @@ explosions.forEach(explosion => {
       ctx.restore();
     }
 
+    // ---- Robots ----
+    for (const robot of robotsRef.current) {
+      const img = robotImages[robot.sprite % robotImages.length];
+      if (!img || !img.complete || img.naturalWidth === 0) continue;
+
+      const drawH = robot.big ? 100 : 66;
+      const drawW = drawH * (img.naturalWidth / img.naturalHeight);
+
+      ctx.save();
+
+      // Exhaust flame under the feet
+      const flame = ctx.createLinearGradient(0, robot.y + drawH * 0.78, 0, robot.y + drawH * 1.25);
+      flame.addColorStop(0, 'rgba(255,240,180,0.95)');
+      flame.addColorStop(0.4, 'rgba(255,150,40,0.8)');
+      flame.addColorStop(1, 'rgba(255,60,0,0)');
+
+      ctx.fillStyle = flame;
+      ctx.beginPath();
+      ctx.moveTo(robot.x + drawW * 0.3, robot.y + drawH * 0.8);
+      ctx.lineTo(robot.x + drawW * 0.7, robot.y + drawH * 0.8);
+      ctx.lineTo(robot.x + drawW * 0.5, robot.y + drawH * 1.22);
+      ctx.closePath();
+      ctx.fill();
+
+      if (robot.hitFlash > 0) {
+        ctx.globalAlpha = 0.65 + 0.35 * Math.sin(gameTime * 30);
+      }
+      ctx.drawImage(img, robot.x, robot.y, drawW, drawH);
+      ctx.globalAlpha = 1;
+
+      for (let i = 0; i < robot.maxHp; i++) {
+        ctx.fillStyle = i < robot.hp ? '#ff4757' : 'rgba(255,255,255,0.2)';
+        ctx.fillRect(robot.x + 4 + i * 8, robot.y - 8, 6, 3);
+      }
+
+      ctx.restore();
+    }
+
     // ---- Rocks (HD asteroid sprites) ----
     for (const rock of rocksRef.current) {
       const img = rockImages[rock.sprite % rockImages.length];
@@ -3340,6 +3530,18 @@ explosions.forEach(explosion => {
 
       // ---- Draw alien bullets (fireballs) ----
     for (const bullet of alienBullets) {
+      if ((bullet as any).kind === 'robot') {
+        ctx.save();
+        ctx.shadowColor = '#39e6ff';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = '#d9fbff';
+        ctx.fillRect(bullet.x - 1.5, bullet.y, 3, 12);
+        ctx.fillStyle = '#29c8ff';
+        ctx.fillRect(bullet.x - 2.5, bullet.y + 3, 5, 8);
+        ctx.restore();
+        continue;
+      }
+
       const bx = bullet.x + bullet.width / 2;
       const by = bullet.y + bullet.height / 2;
       ctx.save();
