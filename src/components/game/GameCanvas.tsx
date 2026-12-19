@@ -28,6 +28,7 @@ import {
     applyRowColors,
 } from '@/utils/gameUtils';
 import { drawPremiumBrick, drawPremiumPaddle, drawPremiumBall } from '@/utils/brickRenderer';
+import { drawAsteroid } from '@/utils/asteroidRenderer';
 import { drawRescueCage } from '@/RescueCage';
 import {
   isMonsterLevel, getMonsterName, getMonsterSpeed,
@@ -45,13 +46,10 @@ interface Rock {
   maxHp: number;
   vx: number;
   vy: number;
+  seed: number;
+  style: 'gold' | 'lava' | 'brown' | 'grey';
+  rotation: number;
 }
-
-const ROCK_CRATER_LAYOUTS = [
-  [[-0.3, -0.22, 0.22], [0.32, -0.14, 0.15], [0.08, 0.31, 0.23], [-0.35, 0.3, 0.11], [0.4, 0.29, 0.09]],
-  [[-0.34, 0.02, 0.17], [0.03, -0.34, 0.22], [0.34, -0.13, 0.2], [0.1, 0.29, 0.13], [-0.2, 0.35, 0.12]],
-  [[-0.15, -0.32, 0.16], [0.31, -0.28, 0.12], [0.29, 0.13, 0.23], [-0.25, 0.23, 0.19], [-0.05, 0.43, 0.08]],
-] as const;
 
 // Brick entrance animation: bricks fall in and settle before play starts
 const ENTRANCE_MS = 1300;
@@ -389,18 +387,23 @@ setBricks(newBricks);
       // Rocks appear two levels after each cage level
       if (gameState.level % 5 === 4) {
         const rockCount = 3 + Math.floor(Math.random() * 3); // 3 to 5
-        rocksRef.current = Array.from({ length: rockCount }, () => {
+        const ROCK_STYLES: Array<'gold' | 'lava' | 'brown' | 'grey'> = ['gold', 'lava', 'brown', 'grey'];
+
+        rocksRef.current = Array.from({ length: rockCount }, (_, i) => {
           const big = Math.random() < 0.5;
-          const r = big ? 22 : 14;
+          const r = big ? 26 : 17;
           return {
             id: generateId(),
-            x: 40 + Math.random() * (GAME_WIDTH - 80),
-            y: 140 + Math.random() * 220,
+            x: 45 + Math.random() * (GAME_WIDTH - 90),
+            y: 150 + Math.random() * 210,
             r,
             hp: big ? 4 : 2,
             maxHp: big ? 4 : 2,
             vx: (Math.random() < 0.5 ? -1 : 1) * (35 + Math.random() * 35),
             vy: (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 25),
+            seed: 1000 + Math.floor(Math.random() * 900000) + i,
+            style: ROCK_STYLES[Math.floor(Math.random() * ROCK_STYLES.length)],
+            rotation: Math.random() * Math.PI * 2,
           };
         });
       } else {
@@ -592,7 +595,7 @@ lastHudSecondRef.current = -1;
 
     // Level completes when all bricks are destroyed (alien ships are bonus, not required)
         const cageStillLocked = cageRef.current && !cageRef.current.freed;
-    if (canCompleteLevelAfterBrickClear(remainingBricks.length, hadBricks, Boolean(cageStillLocked))) {
+    if (canCompleteLevelAfterBrickClear(remainingBricks.length, hadBricks, Boolean(cageStillLocked)) && rocksRef.current.length === 0) {
       levelCompletingRef.current = true;
       setPaddle(prev => ({ ...prev, hasLaser: false }));
       setLasers([]);
@@ -1627,7 +1630,7 @@ setLasers(prevLasers => {
           audioManager.playMonkeyHappy();
           setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
                     const remainingBreakableBricks = bricksRef.current.filter(b => !b.destroyed && b.type !== 'indestructible').length;
-                    if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false)) {
+                    if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false) && rocksRef.current.length === 0) {
             levelCompletingRef.current = true;
             setTimeout(() => onLevelComplete(), 500);
                     }
@@ -2196,7 +2199,7 @@ explosions.forEach(explosion => {
             audioManager.playMonkeyHappy();
             setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
             const remainingBreakableBricks = bricksRef.current.filter(b => !b.destroyed && b.type !== 'indestructible').length;
-            if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false)) {
+            if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false) && rocksRef.current.length === 0) {
               levelCompletingRef.current = true;
               setTimeout(() => onLevelComplete(), 500);
             }
@@ -2290,7 +2293,14 @@ explosions.forEach(explosion => {
         if (ny - rock.r < 110) { ny = 110 + rock.r; vy = Math.abs(vy); }
         if (ny + rock.r > 400) { ny = 400 - rock.r; vy = -Math.abs(vy); }
 
-        return { ...rock, x: nx, y: ny, vx, vy };
+        return {
+          ...rock,
+          x: nx,
+          y: ny,
+          vx,
+          vy,
+          rotation: rock.rotation + (Math.abs(vx) + Math.abs(vy)) * 0.0009 * deltaTime * 60,
+        };
       });
     }
 
@@ -3211,97 +3221,9 @@ explosions.forEach(explosion => {
       ctx.restore();
     }
 
-    // ---- Rocks ----
+    // ---- Rocks (procedural asteroids) ----
     for (const rock of rocksRef.current) {
-      ctx.save();
-      const sphere = ctx.createRadialGradient(
-        rock.x - rock.r * 0.34, rock.y - rock.r * 0.4, rock.r * 0.08,
-        rock.x + rock.r * 0.08, rock.y + rock.r * 0.08, rock.r * 1.12,
-      );
-      sphere.addColorStop(0, '#ecebe5');
-      sphere.addColorStop(0.28, '#c7c7c1');
-      sphere.addColorStop(0.65, '#888a8c');
-      sphere.addColorStop(1, '#363a41');
-
-      ctx.beginPath();
-      ctx.arc(rock.x, rock.y, rock.r, 0, Math.PI * 2);
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
-      ctx.shadowBlur = 5;
-      ctx.shadowOffsetY = 2;
-      ctx.fillStyle = sphere;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetY = 0;
-      ctx.clip();
-
-      const layoutIndex = parseInt(rock.id.slice(-2), 36) % ROCK_CRATER_LAYOUTS.length;
-      const craters = ROCK_CRATER_LAYOUTS[layoutIndex];
-      craters.forEach(([offsetX, offsetY, radiusScale], index) => {
-        const craterX = rock.x + offsetX * rock.r;
-        const craterY = rock.y + offsetY * rock.r;
-        const craterRadius = radiusScale * rock.r;
-        const crater = ctx.createRadialGradient(
-          craterX - craterRadius * 0.28, craterY - craterRadius * 0.32, craterRadius * 0.04,
-          craterX, craterY, craterRadius * 1.25,
-        );
-        crater.addColorStop(0, 'rgba(48, 50, 55, 0.82)');
-        crater.addColorStop(0.58, 'rgba(82, 84, 87, 0.72)');
-        crater.addColorStop(0.82, 'rgba(157, 157, 153, 0.72)');
-        crater.addColorStop(1, 'rgba(75, 77, 80, 0.18)');
-        ctx.fillStyle = crater;
-        ctx.beginPath();
-        ctx.ellipse(craterX, craterY, craterRadius, craterRadius * 0.82, index * 0.31, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(235, 234, 226, 0.35)';
-        ctx.lineWidth = Math.max(0.6, rock.r * 0.035);
-        ctx.beginPath();
-        ctx.ellipse(craterX, craterY, craterRadius * 0.88, craterRadius * 0.72, index * 0.31, Math.PI * 1.08, Math.PI * 1.95);
-        ctx.stroke();
-      });
-
-      for (let i = 0; i < 9; i++) {
-        const angle = (i * 2.399 + layoutIndex * 0.73) % (Math.PI * 2);
-        const distance = rock.r * (0.18 + (i % 3) * 0.16);
-        const pitX = rock.x + Math.cos(angle) * distance;
-        const pitY = rock.y + Math.sin(angle) * distance;
-        const pitRadius = rock.r * (0.022 + (i % 2) * 0.012);
-        ctx.fillStyle = 'rgba(48, 50, 54, 0.34)';
-        ctx.beginPath();
-        ctx.arc(pitX, pitY, pitRadius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const sheen = ctx.createRadialGradient(
-        rock.x - rock.r * 0.4, rock.y - rock.r * 0.5, 0,
-        rock.x - rock.r * 0.22, rock.y - rock.r * 0.24, rock.r * 1.2,
-      );
-      sheen.addColorStop(0, 'rgba(255, 255, 248, 0.2)');
-      sheen.addColorStop(0.48, 'rgba(236, 237, 232, 0.05)');
-      sheen.addColorStop(1, 'rgba(17, 20, 27, 0.28)');
-      ctx.fillStyle = sheen;
-      ctx.beginPath();
-      ctx.arc(rock.x, rock.y, rock.r, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(rock.x, rock.y, rock.r - 0.5, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(31, 34, 39, 0.82)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Damage cracks
-      if (rock.hp < rock.maxHp) {
-        ctx.strokeStyle = 'rgba(28, 30, 34, 0.86)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(rock.x - rock.r * 0.5, rock.y - rock.r * 0.1);
-        ctx.lineTo(rock.x, rock.y + rock.r * 0.15);
-        ctx.lineTo(rock.x + rock.r * 0.45, rock.y - rock.r * 0.25);
-        ctx.stroke();
-      }
-
-      ctx.restore();
+      drawAsteroid(ctx, rock.x, rock.y, rock.r, rock.rotation, rock.seed, rock.style);
     }
 
         // ---- Alien animal containment chamber (code-drawn) ----
