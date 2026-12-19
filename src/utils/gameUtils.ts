@@ -31,6 +31,12 @@ export const checkBallBrickCollision = (ball: Ball, brick: Brick): boolean => {
   );
 };
 
+export const canCompleteLevelAfterBrickClear = (
+  remainingBricks: number,
+  hadBricks: boolean,
+  cageStillLocked: boolean,
+): boolean => remainingBricks === 0 && hadBricks && !cageStillLocked;
+
 export const checkLaserBrickCollision = (laser: Laser, brick: Brick): boolean => {
   if (brick.destroyed) return false;
   

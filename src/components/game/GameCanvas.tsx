@@ -23,6 +23,7 @@ import {
   createExplosion,
   getBricksInExplosionRadius,
   getChainedBricks,
+  canCompleteLevelAfterBrickClear,
   updateMovingBricks,
     applyRowColors,
 } from '@/utils/gameUtils';
@@ -45,6 +46,12 @@ interface Rock {
   vx: number;
   vy: number;
 }
+
+const ROCK_CRATER_LAYOUTS = [
+  [[-0.3, -0.22, 0.22], [0.32, -0.14, 0.15], [0.08, 0.31, 0.23], [-0.35, 0.3, 0.11], [0.4, 0.29, 0.09]],
+  [[-0.34, 0.02, 0.17], [0.03, -0.34, 0.22], [0.34, -0.13, 0.2], [0.1, 0.29, 0.13], [-0.2, 0.35, 0.12]],
+  [[-0.15, -0.32, 0.16], [0.31, -0.28, 0.12], [0.29, 0.13, 0.23], [-0.25, 0.23, 0.19], [-0.05, 0.43, 0.08]],
+] as const;
 
 // Brick entrance animation: bricks fall in and settle before play starts
 const ENTRANCE_MS = 1300;
@@ -585,7 +592,7 @@ lastHudSecondRef.current = -1;
 
     // Level completes when all bricks are destroyed (alien ships are bonus, not required)
         const cageStillLocked = cageRef.current && !cageRef.current.freed;
-    if (remainingBricks.length === 0 && hadBricks && !cageStillLocked && rocksRef.current.length === 0) {
+    if (canCompleteLevelAfterBrickClear(remainingBricks.length, hadBricks, Boolean(cageStillLocked))) {
       levelCompletingRef.current = true;
       setPaddle(prev => ({ ...prev, hasLaser: false }));
       setLasers([]);
@@ -1619,7 +1626,8 @@ setLasers(prevLasers => {
           setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
           audioManager.playMonkeyHappy();
           setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
-                    if (bricksRef.current.every(b => b.destroyed) && rocksRef.current.length === 0) {
+                    const remainingBreakableBricks = bricksRef.current.filter(b => !b.destroyed && b.type !== 'indestructible').length;
+                    if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false)) {
             levelCompletingRef.current = true;
             setTimeout(() => onLevelComplete(), 500);
                     }
@@ -2187,7 +2195,8 @@ explosions.forEach(explosion => {
             setPowerUps(prev => [...prev, createPowerUp(cage.x + cage.size / 2, cage.y + cage.size)]);
             audioManager.playMonkeyHappy();
             setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
-            if (bricksRef.current.every(b => b.destroyed) && rocksRef.current.length === 0) {
+            const remainingBreakableBricks = bricksRef.current.filter(b => !b.destroyed && b.type !== 'indestructible').length;
+            if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false)) {
               levelCompletingRef.current = true;
               setTimeout(() => onLevelComplete(), 500);
             }
@@ -3205,36 +3214,85 @@ explosions.forEach(explosion => {
     // ---- Rocks ----
     for (const rock of rocksRef.current) {
       ctx.save();
-
-      const grad = ctx.createRadialGradient(
-        rock.x - rock.r * 0.3, rock.y - rock.r * 0.35, rock.r * 0.15,
-        rock.x, rock.y, rock.r,
+      const sphere = ctx.createRadialGradient(
+        rock.x - rock.r * 0.34, rock.y - rock.r * 0.4, rock.r * 0.08,
+        rock.x + rock.r * 0.08, rock.y + rock.r * 0.08, rock.r * 1.12,
       );
-      grad.addColorStop(0, '#b79b7c');
-      grad.addColorStop(0.55, '#7a5f45');
-      grad.addColorStop(1, '#3d2f22');
+      sphere.addColorStop(0, '#ecebe5');
+      sphere.addColorStop(0.28, '#c7c7c1');
+      sphere.addColorStop(0.65, '#888a8c');
+      sphere.addColorStop(1, '#363a41');
 
-      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(rock.x, rock.y, rock.r, 0, Math.PI * 2);
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = sphere;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.clip();
+
+      const layoutIndex = parseInt(rock.id.slice(-2), 36) % ROCK_CRATER_LAYOUTS.length;
+      const craters = ROCK_CRATER_LAYOUTS[layoutIndex];
+      craters.forEach(([offsetX, offsetY, radiusScale], index) => {
+        const craterX = rock.x + offsetX * rock.r;
+        const craterY = rock.y + offsetY * rock.r;
+        const craterRadius = radiusScale * rock.r;
+        const crater = ctx.createRadialGradient(
+          craterX - craterRadius * 0.28, craterY - craterRadius * 0.32, craterRadius * 0.04,
+          craterX, craterY, craterRadius * 1.25,
+        );
+        crater.addColorStop(0, 'rgba(48, 50, 55, 0.82)');
+        crater.addColorStop(0.58, 'rgba(82, 84, 87, 0.72)');
+        crater.addColorStop(0.82, 'rgba(157, 157, 153, 0.72)');
+        crater.addColorStop(1, 'rgba(75, 77, 80, 0.18)');
+        ctx.fillStyle = crater;
+        ctx.beginPath();
+        ctx.ellipse(craterX, craterY, craterRadius, craterRadius * 0.82, index * 0.31, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(235, 234, 226, 0.35)';
+        ctx.lineWidth = Math.max(0.6, rock.r * 0.035);
+        ctx.beginPath();
+        ctx.ellipse(craterX, craterY, craterRadius * 0.88, craterRadius * 0.72, index * 0.31, Math.PI * 1.08, Math.PI * 1.95);
+        ctx.stroke();
+      });
+
+      for (let i = 0; i < 9; i++) {
+        const angle = (i * 2.399 + layoutIndex * 0.73) % (Math.PI * 2);
+        const distance = rock.r * (0.18 + (i % 3) * 0.16);
+        const pitX = rock.x + Math.cos(angle) * distance;
+        const pitY = rock.y + Math.sin(angle) * distance;
+        const pitRadius = rock.r * (0.022 + (i % 2) * 0.012);
+        ctx.fillStyle = 'rgba(48, 50, 54, 0.34)';
+        ctx.beginPath();
+        ctx.arc(pitX, pitY, pitRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const sheen = ctx.createRadialGradient(
+        rock.x - rock.r * 0.4, rock.y - rock.r * 0.5, 0,
+        rock.x - rock.r * 0.22, rock.y - rock.r * 0.24, rock.r * 1.2,
+      );
+      sheen.addColorStop(0, 'rgba(255, 255, 248, 0.2)');
+      sheen.addColorStop(0.48, 'rgba(236, 237, 232, 0.05)');
+      sheen.addColorStop(1, 'rgba(17, 20, 27, 0.28)');
+      ctx.fillStyle = sheen;
       ctx.beginPath();
       ctx.arc(rock.x, rock.y, rock.r, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(30,20,12,0.85)';
-      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rock.x, rock.y, rock.r - 0.5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(31, 34, 39, 0.82)';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
-
-      // Craters
-      ctx.fillStyle = 'rgba(60,44,30,0.55)';
-      ctx.beginPath();
-      ctx.arc(rock.x - rock.r * 0.3, rock.y - rock.r * 0.2, rock.r * 0.22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(rock.x + rock.r * 0.35, rock.y + rock.r * 0.3, rock.r * 0.16, 0, Math.PI * 2);
-      ctx.fill();
 
       // Damage cracks
       if (rock.hp < rock.maxHp) {
-        ctx.strokeStyle = 'rgba(20,12,8,0.8)';
+        ctx.strokeStyle = 'rgba(28, 30, 34, 0.86)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(rock.x - rock.r * 0.5, rock.y - rock.r * 0.1);
