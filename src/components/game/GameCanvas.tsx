@@ -64,6 +64,20 @@ interface Robot {
   lastHit: number;
 }
 
+interface Drone {
+  id: string;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  vx: number;
+  vy: number;
+  sprite: number;
+  lastShot: number;
+  hitFlash: number;
+  lastHit: number;
+}
+
 // Brick entrance animation: bricks fall in and settle before play starts
 const ENTRANCE_MS = 1300;
 const BULLET_THEMES = [
@@ -113,6 +127,15 @@ import robotGold from '@/assets/robot_gold.png';
 import robotBlue from '@/assets/robot_blue.png';
 import robotBlack from '@/assets/robot_black.png';
 import robotCyan from '@/assets/robot_cyan.png';
+import dronePurple from '@/assets/drone_purple.png';
+import droneGold from '@/assets/drone_gold.png';
+import droneBlue from '@/assets/drone_blue.png';
+import droneRed from '@/assets/drone_red.png';
+import droneSilver from '@/assets/drone_silver.png';
+import droneGrey from '@/assets/drone_grey.png';
+import droneOrangeBox from '@/assets/drone_orange_box.png';
+import droneOrange from '@/assets/drone_orange.png';
+import droneRedEye from '@/assets/drone_red_eye.png';
 import rockSilver from '@/assets/asteroid_silver.png';
 import rockBlue from '@/assets/asteroid_blue.png';
 import rockOrange from '@/assets/asteroid_orange.png';
@@ -137,6 +160,15 @@ const ROBOT_SPRITES = [
   robotGold, robotBlue, robotBlack, robotCyan,
 ];
 const robotImages = ROBOT_SPRITES.map((src) => {
+  const img = new Image();
+  img.src = src;
+  return img;
+});
+const DRONE_SPRITES = [
+  dronePurple, droneGold, droneBlue, droneRed, droneSilver,
+  droneGrey, droneOrangeBox, droneOrange, droneRedEye,
+];
+const droneImages = DRONE_SPRITES.map((src) => {
   const img = new Image();
   img.src = src;
   return img;
@@ -257,6 +289,12 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const [bricksRef, setBricks] = useRefState<Brick[]>([]);
   const rocksRef = useRef<Rock[]>([]);
   const robotsRef = useRef<Robot[]>([]);
+  const dronesRef = useRef<Drone[]>([]);
+  const dronesSpawnedRef = useRef(false);
+  const dronesPendingRef = useRef(0);
+  const droneRespawnAtRef = useRef(0);
+  const droneNextShotRef = useRef(0);
+  const droneFireIndexRef = useRef(0);
   const robotNextShotRef = useRef(0);
   const robotWaveRef = useRef(0);
   const robotFireIndexRef = useRef(0);
@@ -481,6 +519,12 @@ setBricks(newBricks);
     planeSpawnedRef.current = false;
     alienSpawnedRef.current = false;
     robotsRef.current = [];
+    dronesRef.current = [];
+    dronesSpawnedRef.current = false;
+    dronesPendingRef.current = 0;
+    droneRespawnAtRef.current = 0;
+    droneNextShotRef.current = 0;
+    droneFireIndexRef.current = 0;
     robotsSpawnedRef.current = false;
     robotWaveRef.current = 0;
     levelHadBricksRef.current = false;
@@ -672,7 +716,8 @@ lastHudSecondRef.current = -1;
     if (
       canCompleteLevelAfterBrickClear(remainingBricks.length, hadBricks, Boolean(cageStillLocked)) &&
       rocksRef.current.length === 0 &&
-      robotsRef.current.length === 0
+      robotsRef.current.length === 0 &&
+      dronesRef.current.length === 0
     ) {
       levelCompletingRef.current = true;
       setPaddle(prev => ({ ...prev, hasLaser: false }));
@@ -1731,6 +1776,41 @@ setLasers(prevLasers => {
       }
     }
 
+    // Laser vs drones
+    for (const drone of dronesRef.current) {
+      const w = 70;
+      const h = 70;
+
+      if (
+        laser.x >= drone.x && laser.x <= drone.x + w &&
+        laser.y >= drone.y && laser.y <= drone.y + h
+      ) {
+        createParticles(laser.x, laser.y, '#9be7ff', 6);
+        const hp = drone.hp - 1;
+
+        if (hp <= 0) {
+          createParticles(drone.x + w / 2, drone.y + h / 2, '#ff8a3d', 12);
+          setExplosions(prev => [...prev, {
+            id: generateId(),
+            x: drone.x + w / 2,
+            y: drone.y + h / 2,
+            radius: 6,
+            maxRadius: 60,
+            life: 1,
+          }]);
+          triggerScreenShake(8);
+          audioManager.playExplosion();
+          dronesRef.current = dronesRef.current.filter(d => d.id !== drone.id);
+        } else {
+          dronesRef.current = dronesRef.current.map(d =>
+            d.id === drone.id ? { ...d, hp, hitFlash: 1, lastHit: gameTime } : d
+          );
+        }
+
+        return false;
+      }
+    }
+
     // Laser vs rocks
     for (const rock of rocksRef.current) {
       const dx = laser.x - rock.x;
@@ -1770,7 +1850,7 @@ setLasers(prevLasers => {
           audioManager.playMonkeyHappy();
           setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
                     const remainingBreakableBricks = bricksRef.current.filter(b => !b.destroyed && b.type !== 'indestructible').length;
-                    if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false) && rocksRef.current.length === 0 && robotsRef.current.length === 0) {
+                    if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false) && rocksRef.current.length === 0 && robotsRef.current.length === 0 && dronesRef.current.length === 0) {
             levelCompletingRef.current = true;
             setTimeout(() => onLevelComplete(), 500);
                     }
@@ -1854,6 +1934,59 @@ setLasers(prevLasers => {
 
         return hitRock ? ball : ball;
       }));
+    }
+
+    // Ball vs drones
+    if (dronesRef.current.length > 0) {
+      const hitDrones = new Set<string>();
+      const bouncedDrones = new Set<string>();
+
+      for (const ball of balls) {
+        for (const drone of dronesRef.current) {
+          if (hitDrones.has(drone.id)) continue;
+
+          const w = 70;
+          const h = 70;
+          const cx = drone.x + w / 2;
+          const cy = drone.y + h / 2;
+
+          if (Math.abs(ball.position.x - cx) > w / 2 + ball.radius) continue;
+          if (Math.abs(ball.position.y - cy) > h / 2 + ball.radius) continue;
+          if (gameTime - (drone.lastHit || 0) < 0.35) continue;
+
+          hitDrones.add(drone.id);
+          bouncedDrones.add(ball.id);
+
+          drone.hp -= 1;
+          drone.lastHit = gameTime;
+          drone.hitFlash = 1;
+
+          createParticles(cx, cy, '#9be7ff', 5);
+
+          if (drone.hp <= 0) {
+            createParticles(cx, cy, '#ff8a3d', 12);
+            setExplosions(prev => [...prev, {
+              id: generateId(), x: cx, y: cy, radius: 6, maxRadius: 60, life: 1,
+            }]);
+            triggerScreenShake(8);
+            audioManager.playExplosion();
+          }
+        }
+      }
+
+      if (hitDrones.size > 0) {
+        dronesRef.current = dronesRef.current.filter(d => d.hp > 0);
+
+        setBalls(prev => prev.map(ball => {
+          if (!bouncedDrones.has(ball.id)) return ball;
+          const pushY = ball.velocity.dy > 0 ? -1 : 1;
+          return {
+            ...ball,
+            position: { x: ball.position.x, y: ball.position.y + pushY * (ball.radius + 8) },
+            velocity: { dx: ball.velocity.dx, dy: -ball.velocity.dy },
+          };
+        }));
+      }
     }
 
     // Ball vs robots — damage once per frame, ball pushed out of the robot
@@ -2419,7 +2552,7 @@ explosions.forEach(explosion => {
             audioManager.playMonkeyHappy();
             setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
             const remainingBreakableBricks = bricksRef.current.filter(b => !b.destroyed && b.type !== 'indestructible').length;
-            if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false) && rocksRef.current.length === 0 && robotsRef.current.length === 0) {
+            if (canCompleteLevelAfterBrickClear(remainingBreakableBricks, prevBrickCountRef.current > 0, false) && rocksRef.current.length === 0 && robotsRef.current.length === 0 && dronesRef.current.length === 0) {
               levelCompletingRef.current = true;
               setTimeout(() => onLevelComplete(), 500);
             }
@@ -2494,11 +2627,46 @@ explosions.forEach(explosion => {
       });
     };
 
+    const spawnDroneWave = (count: number) => {
+      const speed = 50 + Math.min(gameState.level * 0.7, 90);
+      dronesPendingRef.current = count;
+
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          dronesRef.current = [
+            ...dronesRef.current,
+            {
+              id: generateId(),
+              x: 40 + Math.random() * (GAME_WIDTH - 140),
+              y: 90 + Math.random() * 80,
+              hp: 5,
+              maxHp: 5,
+              vx: (Math.random() < 0.5 ? -1 : 1) * speed * 0.8,
+              vy: (Math.random() - 0.5) * 25,
+              sprite: Math.floor(Math.random() * DRONE_SPRITES.length),
+              lastShot: gameTime,
+              hitFlash: 0,
+              lastHit: 0,
+            },
+          ];
+          dronesPendingRef.current = Math.max(0, dronesPendingRef.current - 1);
+          audioManager.playShipArrive();
+        }, i * 1000);
+      }
+    };
+
     const robotLevel = gameState.level % 10 === 8;
+    const droneLevel = gameState.level % 10 === 3;
+    const droneCount = gameState.level <= 20 ? 2 : 4;
 
     if (robotLevel && !levelCompletingRef.current && !robotsSpawnedRef.current && gameTime > 2) {
       robotsSpawnedRef.current = true;
       spawnRobotWave();
+    }
+
+    if (droneLevel && !levelCompletingRef.current && !dronesSpawnedRef.current && gameTime > 2) {
+      dronesSpawnedRef.current = true;
+      spawnDroneWave(droneCount);
     }
 
     if (shipLevel && !levelCompletingRef.current) {
@@ -2564,6 +2732,35 @@ explosions.forEach(explosion => {
         }
       }
     }
+
+    // Drones fire one at a time
+    if (dronesRef.current.length > 0) {
+      const interval = Math.max(2.5, 7 - Math.floor(gameState.level / 50) * 1.2);
+      const boltSpeed = 175 + Math.floor(gameState.level / 50) * 45;
+
+      if (droneNextShotRef.current === 0) droneNextShotRef.current = gameTime + 2;
+
+      if (gameTime >= droneNextShotRef.current) {
+        const shooter = dronesRef.current[droneFireIndexRef.current % dronesRef.current.length];
+
+        if (shooter) {
+          droneFireIndexRef.current += 1;
+          droneNextShotRef.current = gameTime + interval;
+
+          setAlienBullets(prev => [...prev, {
+            id: generateId(),
+            x: shooter.x + 30,
+            y: shooter.y + 70,
+            width: 6,
+            height: 14,
+            speed: boltSpeed,
+            vx: 0,
+            kind: 'drone',
+          }]);
+        }
+      }
+    }
+
     // Rocks drift and bounce around the play field
     if (rocksRef.current.length > 0) {
       rocksRef.current = rocksRef.current.map(rock => {
@@ -2696,6 +2893,41 @@ explosions.forEach(explosion => {
 
         return { ...robot, x: nx, y: ny, vx, vy, hitFlash: Math.max(0, robot.hitFlash - deltaTime * 4) };
       });
+    }
+
+    // Drones hover and bounce in the upper play field
+    if (dronesRef.current.length > 0) {
+      dronesRef.current = dronesRef.current.map(drone => {
+        let nx = drone.x + drone.vx * deltaTime;
+        let ny = drone.y + drone.vy * deltaTime;
+        let vx = drone.vx;
+        let vy = drone.vy;
+
+        if (nx < 10) { nx = 10; vx = Math.abs(vx); }
+        if (nx > GAME_WIDTH - 90) { nx = GAME_WIDTH - 90; vx = -Math.abs(vx); }
+        if (ny < 70) { ny = 70; vy = Math.abs(vy); }
+        if (ny > 200) { ny = 200; vy = -Math.abs(vy); }
+
+        return { ...drone, x: nx, y: ny, vx, vy, hitFlash: Math.max(0, drone.hitFlash - deltaTime * 4) };
+      });
+    }
+
+    // Drones come back after the field is clear
+    if (
+      droneLevel &&
+      dronesSpawnedRef.current &&
+      dronesPendingRef.current === 0 &&
+      dronesRef.current.length === 0 &&
+      !levelCompletingRef.current
+    ) {
+      if (droneRespawnAtRef.current === 0) {
+        droneRespawnAtRef.current = gameTime + 1.5;
+      } else if (gameTime >= droneRespawnAtRef.current) {
+        droneRespawnAtRef.current = 0;
+        spawnDroneWave(droneCount);
+      }
+    } else {
+      droneRespawnAtRef.current = 0;
     }
 
     // Update alien bullets
@@ -3592,6 +3824,42 @@ explosions.forEach(explosion => {
       ctx.restore();
     }
 
+    // ---- Drones ----
+    for (const drone of dronesRef.current) {
+      const img = droneImages[drone.sprite % droneImages.length];
+      if (!img || !img.complete || img.naturalWidth === 0) continue;
+
+      const drawW = 70;
+      const drawH = 70 * (img.naturalHeight / img.naturalWidth);
+
+      const bob = Math.sin(gameTime * 3 + drone.x * 0.05) * 3;
+      const tilt = Math.sin(gameTime * 1.8 + drone.y * 0.03) * 0.05;
+
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.translate(drone.x + drawW / 2, drone.y + drawH / 2 + bob);
+      ctx.rotate(tilt);
+
+      if (drone.hitFlash > 0) {
+        ctx.globalAlpha = 0.7 + 0.3 * Math.sin(gameTime * 30);
+      }
+
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.globalAlpha = 1;
+
+      if (drone.hp === 1) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(255,50,50,${0.2 + 0.25 * Math.abs(Math.sin(gameTime * 9))})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, drawW * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+
+      ctx.restore();
+    }
+
     // ---- Rocks (HD asteroid sprites) ----
     for (const rock of rocksRef.current) {
       const img = rockImages[rock.sprite % rockImages.length];
@@ -3683,6 +3951,35 @@ explosions.forEach(explosion => {
         ctx.shadowBlur = 4;
         ctx.fillStyle = theme.core;
         ctx.fillRect(bx - 1.2, by + 2, 2.4, 11);
+
+        ctx.restore();
+        continue;
+      }
+
+      if (bullet.kind === 'drone') {
+        const theme = getBulletTheme(gameState.level);
+        const bx = bullet.x + bullet.width / 2;
+        const by = bullet.y;
+
+        ctx.save();
+        ctx.shadowColor = theme.glow;
+        ctx.shadowBlur = 10;
+
+        ctx.fillStyle = theme.mid;
+        ctx.beginPath();
+        ctx.moveTo(bx - 4, by);
+        ctx.lineTo(bx + 4, by);
+        ctx.lineTo(bx, by + 18);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = theme.core;
+        ctx.beginPath();
+        ctx.moveTo(bx - 1.6, by + 2);
+        ctx.lineTo(bx + 1.6, by + 2);
+        ctx.lineTo(bx, by + 13);
+        ctx.closePath();
+        ctx.fill();
 
         ctx.restore();
         continue;
