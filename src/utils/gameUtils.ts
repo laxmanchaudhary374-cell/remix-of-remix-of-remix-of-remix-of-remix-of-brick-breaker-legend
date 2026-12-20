@@ -252,6 +252,16 @@ export const getChainedBricks = (
 };
 
 export const updateMovingBricks = (bricks: Brick[], deltaTime: number, gameTime = 0, level = 1): Brick[] => {
+  // Skip all work on levels that have no live moving bricks.
+  let hasMoving = false;
+  for (let i = 0; i < bricks.length; i++) {
+    if (bricks[i].type === 'moving' && !bricks[i].destroyed) {
+      hasMoving = true;
+      break;
+    }
+  }
+  if (!hasMoving) return bricks;
+
   // Every moving brick slides together, same direction, same time.
   // Speed starts faster and grows slightly with every level.
   const SPEED = 1.9 + Math.min(level * 0.02, 0.9);

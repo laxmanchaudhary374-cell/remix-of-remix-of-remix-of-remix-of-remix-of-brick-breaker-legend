@@ -1599,12 +1599,15 @@ setBalls([newBall]);
           }
         }
 
-        // Track ball history for trail effect
+        // Always keep the previous position so the renderer can interpolate.
+        // Low-RAM devices keep only 2 points (no trail is drawn).
+        const previousPosition = ball.history?.[ball.history.length - 1] ?? ball.position;
+
         const history = LOW_RAM
-          ? ball.history
-          : ball.history ? [...ball.history, { x, y }] : [{ x, y }];
-        // Keep last 6 positions for trail
-        const trimmedHistory = history && history.length > 12 ? history.slice(-12) : history;
+          ? [previousPosition, { x, y }]
+          : [...(ball.history ?? [ball.position]), { x, y }].slice(-12);
+
+        const trimmedHistory = history;
 
         return {
           ...ball,
