@@ -1856,49 +1856,73 @@ setLasers(prevLasers => {
       }));
     }
 
-    // Ball vs robots (with hit cooldown so one touch = one hit)
+    // Ball vs robots — damage once per frame, ball pushed out of the robot
     if (robotsRef.current.length > 0) {
-      setBalls(prevBalls => prevBalls.map(ball => {
-        let bounced = false;
+      const hitRobots = new Set<string>();
+      const bouncedBalls = new Set<string>();
 
-        robotsRef.current = robotsRef.current.map(robot => {
-          if (bounced) return robot;
+      for (const ball of balls) {
+        for (const robot of robotsRef.current) {
+          if (hitRobots.has(robot.id)) continue;
 
           const w = robot.big ? 60 : 40;
           const h = robot.big ? 100 : 66;
           const cx = robot.x + w / 2;
           const cy = robot.y + h / 2;
 
-          if (
-            Math.abs(ball.position.x - cx) > w / 2 + ball.radius ||
-            Math.abs(ball.position.y - cy) > h / 2 + ball.radius
-          ) return robot;
+          const dx = ball.position.x - cx;
+          const dy = ball.position.y - cy;
 
-          if (gameTime - (robot.lastHit || 0) < 0.35) return robot;
+          if (Math.abs(dx) > w / 2 + ball.radius) continue;
+          if (Math.abs(dy) > h / 2 + ball.radius) continue;
+          if (gameTime - (robot.lastHit || 0) < 0.35) continue;
 
-          const hp = robot.hp - 1;
+          hitRobots.add(robot.id);
+          bouncedBalls.add(ball.id);
+
+          robot.hp -= 1;
+          robot.lastHit = gameTime;
+          robot.hitFlash = 1;
+
           createParticles(cx, cy, '#ffd166', 5);
-          bounced = true;
 
-          if (hp <= 0) {
+          if (robot.hp <= 0) {
             createParticles(cx, cy, '#ff8a3d', 12);
             setExplosions(prev => [...prev, {
               id: generateId(),
-              x: cx, y: cy, radius: 6, maxRadius: 60, life: 1,
+              x: cx,
+              y: cy,
+              radius: 6,
+              maxRadius: 60,
+              life: 1,
             }]);
             triggerScreenShake(8);
             audioManager.playExplosion();
-            return { ...robot, hp: 0 };
           }
-
-          return { ...robot, hp, hitFlash: 1, lastHit: gameTime };
-        }).filter(r => r.hp > 0);
-
-        if (bounced) {
-          return { ...ball, velocity: { dx: ball.velocity.dx, dy: -Math.abs(ball.velocity.dy) } };
         }
-        return ball;
-      }));
+      }
+
+      if (hitRobots.size > 0) {
+        robotsRef.current = robotsRef.current.filter(r => r.hp > 0);
+
+        setBalls(prev => prev.map(ball => {
+          if (!bouncedBalls.has(ball.id)) return ball;
+
+          const pushY = ball.velocity.dy > 0 ? -1 : 1;
+
+          return {
+            ...ball,
+            position: {
+              x: ball.position.x,
+              y: ball.position.y + pushY * (ball.radius + 8),
+            },
+            velocity: {
+              dx: ball.velocity.dx,
+              dy: -ball.velocity.dy,
+            },
+          };
+        }));
+      }
     }
 
     // Check brick collisions
@@ -2672,22 +2696,6 @@ explosions.forEach(explosion => {
 
         return { ...robot, x: nx, y: ny, vx, vy, hitFlash: Math.max(0, robot.hitFlash - deltaTime * 4) };
       });
-    }
-
-    // Send another wave once all robots are destroyed
-    if (
-      gameState.level % 10 === 8 &&
-      robotsSpawnedRef.current &&
-      robotsRef.current.length === 0 &&
-      robotWaveRef.current < 2 &&
-      !levelCompletingRef.current
-    ) {
-      robotWaveRef.current += 1;
-      robotsSpawnedRef.current = false;
-      setTimeout(() => {
-        robotsSpawnedRef.current = true;
-        spawnRobotWave();
-      }, 1200);
     }
 
     // Update alien bullets
@@ -3835,8 +3843,8 @@ explosions.forEach(explosion => {
       }
     });
 
-    // Draw particles
-    particles.forEach(particle => {
+    // Draw particles (skipped on low-end devices to save heat)
+    if (!LOW_RAM) particles.forEach(particle => {
       ctx.globalAlpha = particle.life;
       ctx.fillStyle = particle.color;
       ctx.beginPath();
