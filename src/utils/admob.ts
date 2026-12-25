@@ -33,7 +33,7 @@ let lastInterstitialTime = 0;
 let interstitialReady = false;
 let interstitialPrepareInProgress = false;
 let interstitialRetryCount = 0;
-let interstitialRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let interstitialRetryTimer: ReturnType<typeof setTimeout> | number | null = null;
 let pendingDismissCallback: (() => void) | null = null;
 let pendingAdMobOutcome: ((outcome: 'dismissed' | 'failed') => void) | null = null;
 let pendingAdMobShowCallback: (() => void) | null = null;

@@ -17,7 +17,7 @@ import TutorialOverlay, { hasSeenTutorial } from './TutorialOverlay';
 import EmergencyTutorialCoach, { hasSeenEmergencyTutorial, markEmergencyTutorialSeen } from './EmergencyTutorialCoach';
 import { audioManager } from '@/utils/audioManager';
 import { initBilling, restoreUnconsumedPurchases } from '@/utils/billing';
-import { initAdMob, showBannerAd, showInterstitialAd, preloadInterstitial, isAdsRemoved, showRewardedAd } from '@/utils/admob';
+import { initAdMob, showBannerAd, showInterstitialAd, preloadInterstitial, isAdsRemoved, isAdActive, showRewardedAd } from '@/utils/admob';
 import { calculateStars, setLevelStars } from '@/utils/starStorage';
 import { initDailyReminder } from '@/utils/notifications';
 import { getWorldBg } from '@/utils/worldBackgrounds';
