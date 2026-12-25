@@ -1,6 +1,13 @@
 // Single source of truth for device capability and render resolution.
 
 let cachedLowRam: boolean | null = null;
+let lowQualityOverride = false;
+
+export const setLowQuality = (value: boolean): void => {
+  lowQualityOverride = value;
+};
+
+export const isLowQuality = (): boolean => lowQualityOverride;
 
 export const isLowRamDevice = (): boolean => {
   if (cachedLowRam !== null) return cachedLowRam;

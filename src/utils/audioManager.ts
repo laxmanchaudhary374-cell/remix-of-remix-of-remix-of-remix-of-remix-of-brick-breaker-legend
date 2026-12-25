@@ -584,6 +584,14 @@ startMonsterMusic(): void {
     noise.connect(filter); filter.connect(nGain); nGain.connect(this.sfxGain);
     noise.start(now); noise.stop(now + dur);
     }
+
+  playScreenOpen(): void {
+    if (!this.audioContext) return;
+    [520, 660, 880].forEach((freq, i) => {
+      setTimeout(() => this.playSynth(freq, 0.12, 'triangle', true), i * 60);
+    });
+    this.playSynth(120, 0.22, 'sawtooth', true);
+  }
   
   playShipDestroy(): void {
     if (!this.audioContext || this._masterVolume === 0) return;

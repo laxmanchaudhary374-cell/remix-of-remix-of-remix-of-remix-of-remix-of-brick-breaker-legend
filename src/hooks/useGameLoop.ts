@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { setLowQuality } from '@/utils/deviceProfile';
 
 /**
  * Fixed-timestep game loop.
@@ -24,6 +25,7 @@ export const useGameLoop = (
     let animationFrame = 0;
     let previousTime: number | undefined;
     let accumulatedTime = 0;
+    let slowFrameCount = 0;
     const STEP_MS = 1000 / 60;
     const STEP_S = 1 / 60;
     const MAX_STEPS = 5;
@@ -72,6 +74,15 @@ export const useGameLoop = (
       // On 90/120 Hz screens this removes the duplicate frames that make the
       // ball look like it is stepping instead of gliding.
       if (steps > 0) frameRef.current?.(accumulatedTime / STEP_MS);
+
+      // If the device cannot hold ~45 fps, switch to the light render path.
+      const frameMs = elapsed;
+      if (frameMs > 24) {
+        slowFrameCount += 1;
+        if (slowFrameCount > 90) setLowQuality(true);
+      } else {
+        slowFrameCount = 0;
+      }
     };
 
     animationFrame = requestAnimationFrame(animate);

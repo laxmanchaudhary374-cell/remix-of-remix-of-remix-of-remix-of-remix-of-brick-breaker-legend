@@ -105,6 +105,10 @@ const BrickBreakerGame: React.FC = () => {
   const [lastRegen, setLastRegen] = useState(getStoredLastRegen);
   const [showDaily, setShowDaily] = useState(false);
 
+  useEffect(() => {
+    audioManager.playScreenOpen();
+  }, [screenState]);
+
   // Check daily reward on startup
   useEffect(() => {
     const { shouldShow } = checkDailyReward();

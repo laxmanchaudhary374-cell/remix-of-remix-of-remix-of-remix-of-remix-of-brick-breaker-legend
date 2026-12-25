@@ -2,7 +2,7 @@
 import { Ball, Brick, Paddle, PowerUp, Particle, GameState, Laser, Coin, Explosion, Plane, LevelCoin } from '@/types/game';
 import { useGameLoop } from '@/hooks/useGameLoop';
 import { levels } from '@/utils/levels/index';
-import { getDeviceDpr, isLowRamDevice } from '@/utils/deviceProfile';
+import { getDeviceDpr, isLowQuality, isLowRamDevice } from '@/utils/deviceProfile';
 import {
   GAME_WIDTH,
   GAME_HEIGHT,
@@ -288,6 +288,31 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const [ballsRef, setBalls] = useRefState<Ball[]>([]);
   const [bricksRef, setBricks] = useRefState<Brick[]>([]);
   const rocksRef = useRef<Rock[]>([]);
+  const rockRespawnAtRef = useRef(0);
+  const spawnRocks = useCallback(() => {
+    const makeRock = (big: boolean, index: number) => {
+      const r = big ? 27 : 17;
+      return {
+        id: generateId(),
+        x: 50 + Math.random() * (GAME_WIDTH - 100),
+        y: 150 + Math.random() * 210,
+        r,
+        hp: big ? 4 : 2,
+        maxHp: big ? 4 : 2,
+        vx: (Math.random() < 0.5 ? -1 : 1) * (35 + Math.random() * 30),
+        vy: (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 25),
+        sprite: (index * 3 + Math.floor(Math.random() * 3)) % ROCK_SPRITES.length,
+        rotation: Math.random() * Math.PI * 2,
+      };
+    };
+
+    rocksRef.current = [
+      makeRock(false, 0),
+      makeRock(false, 1),
+      makeRock(true, 2),
+      makeRock(true, 3),
+    ];
+  }, []);
   const robotsRef = useRef<Robot[]>([]);
   const dronesRef = useRef<Drone[]>([]);
   const dronesSpawnedRef = useRef(false);
@@ -297,6 +322,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const droneFireIndexRef = useRef(0);
   const robotNextShotRef = useRef(0);
   const robotWaveRef = useRef(0);
+  const robotRespawnAtRef = useRef(0);
   const robotFireIndexRef = useRef(0);
   const robotsSpawnedRef = useRef(false);
   const levelHadBricksRef = useRef(false);
@@ -490,29 +516,7 @@ setBricks(newBricks);
     }
       // Rocks appear two levels after each cage level
       if (gameState.level % 10 === 4) {
-      // Rocks: always 4 per level — 2 small (2 hits) and 2 big (4 hits)
-      const makeRock = (big: boolean, index: number) => {
-        const r = big ? 27 : 17;
-          return {
-            id: generateId(),
-          x: 50 + Math.random() * (GAME_WIDTH - 100),
-            y: 150 + Math.random() * 210,
-            r,
-            hp: big ? 4 : 2,
-            maxHp: big ? 4 : 2,
-          vx: (Math.random() < 0.5 ? -1 : 1) * (35 + Math.random() * 30),
-            vy: (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 25),
-          sprite: (index * 3 + Math.floor(Math.random() * 3)) % ROCK_SPRITES.length,
-            rotation: Math.random() * Math.PI * 2,
-          };
-      };
-
-      rocksRef.current = [
-        makeRock(false, 0),
-        makeRock(false, 1),
-        makeRock(true, 2),
-        makeRock(true, 3),
-      ];
+        spawnRocks();
       } else {
         rocksRef.current = [];
       }
@@ -527,6 +531,8 @@ setBricks(newBricks);
     droneFireIndexRef.current = 0;
     robotsSpawnedRef.current = false;
     robotWaveRef.current = 0;
+    robotRespawnAtRef.current = 0;
+    rockRespawnAtRef.current = 0;
     levelHadBricksRef.current = false;
         alienWaveRef.current = 0;
     alienNextWaveRef.current = 0;
@@ -654,7 +660,7 @@ setBricks(newBricks);
 setBalls([initialBall]);
 
   }
-}, [gameState.status, gameState.level]);
+}, [gameState.status, gameState.level, spawnRocks]);
 
   // Reset on game over
   useEffect(() => {
@@ -1023,6 +1029,7 @@ if (isShockRef.current) {
 
   const gameLoop = useCallback((deltaTime: number) => {
     if (document.hidden) return;
+    const lowFx = LOW_RAM || isLowQuality();
 const nextGameTime = gameTimeRef.current + deltaTime;
 gameTimeRef.current = nextGameTime;
 
@@ -1603,7 +1610,7 @@ setBalls([newBall]);
         // Low-RAM devices keep only 2 points (no trail is drawn).
         const previousPosition = ball.history?.[ball.history.length - 1] ?? ball.position;
 
-        const history = LOW_RAM
+        const history = lowFx
           ? [previousPosition, { x, y }]
           : [...(ball.history ?? [ball.position]), { x, y }].slice(-12);
 
@@ -2571,7 +2578,6 @@ explosions.forEach(explosion => {
     // ---- Alien ships: waves that grow with the level ----
     const shipLevel = gameState.level % 10 === 6;
     const baseShipCount = gameState.level <= 50 ? 2 : gameState.level <= 100 ? 3 : 4;
-    const maxWaves = 3;
 
     const spawnShipWave = (count: number) => {
       const speed = 45 + Math.min(gameState.level * 0.7, 95);
@@ -2600,13 +2606,13 @@ explosions.forEach(explosion => {
       }
     };
 
-    const spawnRobotWave = () => {
+    const spawnRobotWave = (count = 4) => {
       const speed = 40 + Math.min(gameState.level * 0.6, 80);
       const patterns: Array<{ big: boolean }> = [
         { big: false }, { big: false }, { big: true }, { big: true },
       ];
 
-      patterns.forEach((p, i) => {
+      patterns.slice(0, count).forEach((p, i) => {
         setTimeout(() => {
           robotsRef.current = [
             ...robotsRef.current,
@@ -2681,11 +2687,11 @@ explosions.forEach(explosion => {
       } else if (
         alienSpawnedRef.current &&
         alienShips.length === 0 &&
-        alienWaveRef.current < maxWaves &&
-        gameTime >= alienNextWaveRef.current
+        gameTime >= alienNextWaveRef.current &&
+        !levelCompletingRef.current
       ) {
         alienWaveRef.current += 1;
-        spawnShipWave(Math.min(4, baseShipCount + alienWaveRef.current - 1));
+        spawnShipWave(Math.min(4, baseShipCount));
         alienNextWaveRef.current = gameTime + 4;
       }
     }
@@ -2786,6 +2792,22 @@ explosions.forEach(explosion => {
           rotation: rock.rotation + (rock.sprite % 2 === 0 ? 1 : -1) * 0.22 * deltaTime,
         };
       });
+    }
+
+    // Rocks come back until the level is finished
+    if (
+      gameState.level % 10 === 4 &&
+      rocksRef.current.length === 0 &&
+      !levelCompletingRef.current
+    ) {
+      if (rockRespawnAtRef.current === 0) {
+        rockRespawnAtRef.current = gameTime + 1.5;
+      } else if (gameTime >= rockRespawnAtRef.current) {
+        rockRespawnAtRef.current = 0;
+        spawnRocks();
+      }
+    } else {
+      rockRespawnAtRef.current = 0;
     }
 
     // Update alien ships
@@ -2898,6 +2920,23 @@ explosions.forEach(explosion => {
       });
     }
 
+    // Robots come back until the level is finished
+    if (
+      gameState.level % 10 === 8 &&
+      robotsSpawnedRef.current &&
+      robotsRef.current.length === 0 &&
+      !levelCompletingRef.current
+    ) {
+      if (robotRespawnAtRef.current === 0) {
+        robotRespawnAtRef.current = gameTime + 1.5;
+      } else if (gameTime >= robotRespawnAtRef.current) {
+        robotRespawnAtRef.current = 0;
+        spawnRobotWave(gameState.level <= 20 ? 2 : 4);
+      }
+    } else {
+      robotRespawnAtRef.current = 0;
+    }
+
     // Drones hover and bounce in the upper play field
     if (dronesRef.current.length > 0) {
       dronesRef.current = dronesRef.current.map(drone => {
@@ -2983,7 +3022,7 @@ explosions.forEach(explosion => {
     checkLevelComplete();
 
     // Rendering is handled once per animation frame by useGameLoop.
-  }, [gameState.level, createParticles, destroyBrick, onScoreChange, onLevelComplete, onGameOver, setGameState, triggerScreenShake, handleExplosion, checkLevelComplete, fireLaser, isMonster]);
+  }, [gameState.level, createParticles, destroyBrick, onScoreChange, onLevelComplete, onGameOver, setGameState, triggerScreenShake, handleExplosion, checkLevelComplete, fireLaser, isMonster, spawnRocks]);
 
   useGameLoop(gameLoop, gameState.status === 'playing', (alpha) => {
     renderAlphaRef.current = typeof alpha === 'number' && alpha >= 0 && alpha <= 1 ? alpha : 1;
@@ -2996,6 +3035,7 @@ explosions.forEach(explosion => {
   const renderCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const lowFx = LOW_RAM || isLowQuality();
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -4093,7 +4133,7 @@ explosions.forEach(explosion => {
                 // Draw balls with premium 3D rendering
     balls.forEach(ball => {
       // Light ball trail — simple circles with alpha
-      if (!LOW_RAM && ball.history && ball.history.length > 1) {
+      if (!lowFx && ball.history && ball.history.length > 1) {
         const hist = ball.history;
         for (let i = 0; i < hist.length - 1; i++) {
           const t = i / hist.length;
@@ -4144,7 +4184,7 @@ explosions.forEach(explosion => {
     });
 
     // Draw particles (skipped on low-end devices to save heat)
-    if (!LOW_RAM) particles.forEach(particle => {
+    if (!lowFx) particles.forEach(particle => {
       ctx.globalAlpha = particle.life;
       ctx.fillStyle = particle.color;
       ctx.beginPath();
