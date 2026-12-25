@@ -97,6 +97,7 @@ const BULLET_THEMES = [
 const getBulletTheme = (level: number) =>
   BULLET_THEMES[Math.floor(level / 100) % BULLET_THEMES.length];
 
+const getDifficultyTier = (level: number) => Math.floor((level - 1) / 25);
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 const LOW_RAM = isLowRamDevice();
 
@@ -2606,8 +2607,8 @@ explosions.forEach(explosion => {
             y: 55 + Math.floor(i / 4) * 70,
             width: 54,
             height: 26,
-            hp: 5,
-            maxHp: 5,
+            hp: 5 + Math.min(4, getDifficultyTier(gameState.level)),
+            maxHp: 5 + Math.min(4, getDifficultyTier(gameState.level)),
             vx: (Math.random() - 0.5) * speed * 2,
             vy: (Math.random() - 0.5) * speed,
             turnTimer: 0,
@@ -2638,8 +2639,8 @@ explosions.forEach(explosion => {
               x: 40 + Math.random() * (GAME_WIDTH - 120),
               y: 80 + Math.random() * 80,
               big: p.big,
-              hp: p.big ? 4 : 2,
-              maxHp: p.big ? 4 : 2,
+              hp: (p.big ? 4 : 2) + Math.min(3, getDifficultyTier(gameState.level)),
+              maxHp: (p.big ? 4 : 2) + Math.min(3, getDifficultyTier(gameState.level)),
               vx: (Math.random() < 0.5 ? -1 : 1) * speed * 0.8,
               vy: (Math.random() - 0.5) * 30,
               sprite: (i * 2 + Math.floor(Math.random() * 2)) % ROBOT_SPRITES.length,
@@ -2665,8 +2666,8 @@ explosions.forEach(explosion => {
               id: generateId(),
               x: 40 + Math.random() * (GAME_WIDTH - 140),
               y: 90 + Math.random() * 80,
-              hp: 5,
-              maxHp: 5,
+              hp: 5 + Math.min(4, getDifficultyTier(gameState.level)),
+              maxHp: 5 + Math.min(4, getDifficultyTier(gameState.level)),
               vx: (Math.random() < 0.5 ? -1 : 1) * speed * 0.8,
               vy: (Math.random() - 0.5) * 25,
               sprite: Math.floor(Math.random() * DRONE_SPRITES.length),
@@ -2700,7 +2701,7 @@ explosions.forEach(explosion => {
         alienSpawnedRef.current = true;
         alienWaveRef.current = 1;
         spawnShipWave(Math.min(4, baseShipCount));
-        alienNextWaveRef.current = gameTime + 4;
+        alienNextWaveRef.current = gameTime + Math.max(2, 4 - getDifficultyTier(gameState.level) * 0.3);
       } else if (
         alienSpawnedRef.current &&
         alienShips.length === 0 &&
@@ -2709,14 +2710,14 @@ explosions.forEach(explosion => {
       ) {
         alienWaveRef.current += 1;
         spawnShipWave(Math.min(4, baseShipCount));
-        alienNextWaveRef.current = gameTime + 4;
+        alienNextWaveRef.current = gameTime + Math.max(2, 4 - getDifficultyTier(gameState.level) * 0.3);
       }
     }
 
     // ---- Ships fire every 15s, one ship every 3s ----
     if (alienShips.length > 0 && !levelCompletingRef.current && gameTime >= alienNextShotRef.current) {
       const ready = alienShips
-        .filter((s: any) => s.hp > 0 && gameTime - (s.lastShot || 0) >= 7)
+        .filter((s: any) => s.hp > 0 && gameTime - (s.lastShot || 0) >= Math.max(3.5, 7 - getDifficultyTier(gameState.level) * 0.5))
         .sort((a: any, b: any) => (a.lastShot || 0) - (b.lastShot || 0));
       const shooter = ready[0];
       if (shooter) {
@@ -2725,16 +2726,16 @@ explosions.forEach(explosion => {
                 const bx = shooter.x + shooter.width / 2;
         const by = shooter.y + shooter.height;
                 setAlienBullets(prev => [...prev,
-                    { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 130, vx: 0 },
-          { id: generateId(), x: bx - 4, y: by - 16, width: 8, height: 8, speed: 130, vx: 0 },
-          { id: generateId(), x: bx - 4, y: by - 32, width: 8, height: 8, speed: 130, vx: 0 },
+                    { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 100, vx: 0 },
+          { id: generateId(), x: bx - 4, y: by - 16, width: 8, height: 8, speed: 100, vx: 0 },
+          { id: generateId(), x: bx - 4, y: by - 32, width: 8, height: 8, speed: 100, vx: 0 },
         ]);
       }
     }
     // Robot firing — ONE robot at a time, like the ships
     if (robotsRef.current.length > 0) {
-      const interval = Math.max(2.5, 7 - Math.floor(gameState.level / 50) * 1.2);
-      const boltSpeed = 120 + Math.floor(gameState.level / 50) * 25;
+      const interval = Math.max(2.5, 7 - getDifficultyTier(gameState.level) * 0.6);
+      const boltSpeed = 95 + getDifficultyTier(gameState.level) * 12;
 
       if (robotNextShotRef.current === 0) robotNextShotRef.current = gameTime + 1.5;
 
@@ -2761,8 +2762,8 @@ explosions.forEach(explosion => {
 
     // Drones fire one at a time
     if (dronesRef.current.length > 0) {
-      const interval = Math.max(2.5, 7 - Math.floor(gameState.level / 50) * 1.2);
-      const boltSpeed = 125 + Math.floor(gameState.level / 50) * 25;
+      const interval = Math.max(2.5, 7 - getDifficultyTier(gameState.level) * 0.6);
+      const boltSpeed = 100 + getDifficultyTier(gameState.level) * 12;
 
       if (droneNextShotRef.current === 0) droneNextShotRef.current = gameTime + 2;
 
@@ -2828,44 +2829,116 @@ explosions.forEach(explosion => {
     }
 
     // ---- Helper drone ----
-    const droneTargetX = paddle.x + paddle.width / 2 - 22;
-    helperDroneRef.current.x += (droneTargetX - helperDroneRef.current.x) * 0.12;
-    helperDroneRef.current.y = paddle.y - 78;
+    const helperLevel = [3, 6, 8].includes(gameState.level % 10);
+    const tier = getDifficultyTier(gameState.level);
 
-    if (gameTime >= helperDroneRef.current.nextShot && !levelCompletingRef.current) {
-      helperDroneRef.current.nextShot = gameTime + 1.4;
-      helperShotsRef.current = [
-        ...helperShotsRef.current,
-        { id: generateId(), x: helperDroneRef.current.x + 22, y: helperDroneRef.current.y + 10, speed: 420 },
-      ];
+    if (helperLevel) {
+      // Slow left-right patrol above the paddle
+      const range = GAME_WIDTH / 2 - 60;
+      const targetX = GAME_WIDTH / 2 + Math.sin(gameTime * 0.8) * range - 22;
+      helperDroneRef.current.x += (targetX - helperDroneRef.current.x) * 0.06;
+      helperDroneRef.current.y = paddle.y - 78;
+
+      // Continuous fire, faster as the level grows
+      const helperInterval = Math.max(0.9, 1.6 - tier * 0.08);
+
+      if (gameTime >= helperDroneRef.current.nextShot && !levelCompletingRef.current) {
+        helperDroneRef.current.nextShot = gameTime + helperInterval;
+        helperShotsRef.current = [
+          ...helperShotsRef.current,
+          { id: generateId(), x: helperDroneRef.current.x + 22, y: helperDroneRef.current.y + 10, speed: 420 },
+        ];
+      }
     }
 
     if (helperShotsRef.current.length > 0) {
-      const shots = helperShotsRef.current.map(s => ({ ...s, y: s.y - s.speed * deltaTime }));
-      helperShotsRef.current = shots.filter(s => s.y > -20);
+      helperShotsRef.current = helperShotsRef.current
+        .map(s => ({ ...s, y: s.y - s.speed * deltaTime }))
+        .filter(s => s.y > -20);
+
+      // Helper shots need more hits early, fewer later
+      const hitsNeeded = Math.max(1, 4 - Math.floor(tier / 2));
 
       for (const shot of helperShotsRef.current) {
-        const brick = bricksRef.current.find(b =>
-          !b.destroyed && b.type !== 'indestructible' &&
-          shot.x >= b.x && shot.x <= b.x + b.width &&
-          shot.y <= b.y + b.height && shot.y >= b.y
-        );
-        if (!brick) continue;
+        let consumed = false;
 
-        const n = (helperHitsRef.current.get(brick.id) ?? 0) + 1;
-        createParticles(shot.x, shot.y, '#7fe6ff', 3);
-
-        if (n >= 4) {
-          helperHitsRef.current.delete(brick.id);
-          shot.y = -100;
-          setBricks(prev => prev.map(b =>
-            b.id === brick.id ? { ...b, hits: 0, destroyed: true } : b
-          ));
-          destroyBrick(brick, false);
-        } else {
-          helperHitsRef.current.set(brick.id, n);
-          shot.y = -100;
+        // 1) enemies first — ships, robots, drones
+        for (const ship of alienShips) {
+          if (ship.hp <= 0) continue;
+          if (shot.x >= ship.x && shot.x <= ship.x + ship.width && shot.y <= ship.y + ship.height && shot.y >= ship.y) {
+            const n = (helperHitsRef.current.get(ship.id) ?? 0) + 1;
+            createParticles(shot.x, shot.y, '#7fe6ff', 3);
+            if (n >= hitsNeeded) {
+              helperHitsRef.current.delete(ship.id);
+              setAlienShips(prev => prev.map(s => s.id === ship.id ? { ...s, hp: 0 } : s));
+            } else {
+              helperHitsRef.current.set(ship.id, n);
+            }
+            consumed = true;
+            break;
+          }
         }
+
+        if (!consumed) {
+          for (const robot of robotsRef.current) {
+            const w = robot.big ? 60 : 40;
+            const h = robot.big ? 100 : 66;
+            if (shot.x >= robot.x && shot.x <= robot.x + w && shot.y <= robot.y + h && shot.y >= robot.y) {
+              const n = (helperHitsRef.current.get(robot.id) ?? 0) + 1;
+              createParticles(shot.x, shot.y, '#7fe6ff', 3);
+              if (n >= hitsNeeded) {
+                helperHitsRef.current.delete(robot.id);
+                robot.hp = 0;
+                robotsRef.current = robotsRef.current.filter(r => r.id !== robot.id);
+              } else {
+                helperHitsRef.current.set(robot.id, n);
+              }
+              consumed = true;
+              break;
+            }
+          }
+        }
+
+        if (!consumed) {
+          for (const drone of dronesRef.current) {
+            if (shot.x >= drone.x && shot.x <= drone.x + 70 && shot.y <= drone.y + 70 && shot.y >= drone.y) {
+              const n = (helperHitsRef.current.get(drone.id) ?? 0) + 1;
+              createParticles(shot.x, shot.y, '#7fe6ff', 3);
+              if (n >= hitsNeeded) {
+                helperHitsRef.current.delete(drone.id);
+                drone.hp = 0;
+                dronesRef.current = dronesRef.current.filter(d => d.id !== drone.id);
+              } else {
+                helperHitsRef.current.set(drone.id, n);
+              }
+              consumed = true;
+              break;
+            }
+          }
+        }
+
+        // 2) otherwise bricks
+        if (!consumed) {
+          const brick = bricksRef.current.find(b =>
+            !b.destroyed && b.type !== 'indestructible' &&
+            shot.x >= b.x && shot.x <= b.x + b.width &&
+            shot.y <= b.y + b.height && shot.y >= b.y
+          );
+          if (brick) {
+            const n = (helperHitsRef.current.get(brick.id) ?? 0) + 1;
+            createParticles(shot.x, shot.y, '#7fe6ff', 3);
+            if (n >= hitsNeeded) {
+              helperHitsRef.current.delete(brick.id);
+              setBricks(prev => prev.map(b => b.id === brick.id ? { ...b, hits: 0, destroyed: true } : b));
+              destroyBrick(brick, false);
+            } else {
+              helperHitsRef.current.set(brick.id, n);
+            }
+            consumed = true;
+          }
+        }
+
+        if (consumed) shot.y = -100;
       }
     }
 
@@ -4129,7 +4202,7 @@ explosions.forEach(explosion => {
     );
 
     // ---- Helper drone ----
-    if (helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
+    if ([3, 6, 8].includes(gameState.level % 10) && helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
       const dw = 44;
       const dh = dw * (helperDroneImage.naturalHeight / helperDroneImage.naturalWidth);
       const bob = Math.sin(gameTime * 4) * 2;
