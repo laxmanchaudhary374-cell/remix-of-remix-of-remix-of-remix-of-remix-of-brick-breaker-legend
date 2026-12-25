@@ -17,7 +17,7 @@ import TutorialOverlay, { hasSeenTutorial } from './TutorialOverlay';
 import EmergencyTutorialCoach, { hasSeenEmergencyTutorial, markEmergencyTutorialSeen } from './EmergencyTutorialCoach';
 import { audioManager } from '@/utils/audioManager';
 import { initBilling, restoreUnconsumedPurchases } from '@/utils/billing';
-import { initAdMob, showBannerAd, showInterstitialAd, preloadInterstitial, isAdActive, isAdsRemoved, showRewardedAd } from '@/utils/admob';
+import { initAdMob, showBannerAd, showInterstitialAd, preloadInterstitial, isAdsRemoved, showRewardedAd } from '@/utils/admob';
 import { calculateStars, setLevelStars } from '@/utils/starStorage';
 import { initDailyReminder } from '@/utils/notifications';
 import { getWorldBg } from '@/utils/worldBackgrounds';
@@ -221,20 +221,11 @@ useEffect(() => {
         }
       }
     });
-        // Initialize AdMob
-        initAdMob().then(ok => { 
+    // Initialize AdMob
+    initAdMob().then(ok => {
       console.log('[AdMob] Init result:', ok);
     });
-    // Retry preloading interstitial every 30 seconds.
-    // Safe because preloadInterstitial() already guards against duplicate
-    // requests — it returns immediately if an ad is already loaded or loading.
-    const adRetryInterval = setInterval(() => {
-      if (!isAdActive()) {
-        preloadInterstitial();
-      }
-    }, 30000);
     initDailyReminder();
-      return () => clearInterval(adRetryInterval);
   }, []);
 
   useEffect(() => {
@@ -381,9 +372,9 @@ useEffect(() => {
       const handleNextLevel = useCallback(() => {
     const nextLevel = gameState.level + 1;
     const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
-        const shouldShowAd =
-      nextLevel >= 5 &&
-      (nextLevel - 5) % 5 === 0 &&
+    const shouldShowAd =
+      gameState.level >= 5 &&
+      gameState.level % 5 === 0 &&
       online &&
       !isAdsRemoved();
 
@@ -403,13 +394,13 @@ useEffect(() => {
           maxCombo: 0,
         });
         setScreenState('playing');
-                        // Preload interstitial only when approaching an ad-eligible level (5, 10, 15, 20...)
-        // level = the level the player is about to play
-        // So preload when entering 4, 9, 14, 19 (one level before the ad)
-        if (level >= 4 && (level + 1 - 5) % 5 === 0) {
+        // Keep one interstitial warm at all times.
+        // preloadInterstitial() already returns immediately if an ad is
+        // loaded or loading, so calling it on every level costs nothing.
+        if (level >= 1) {
           void preloadInterstitial();
         }
-                if (!isAdsRemoved()) void showBannerAd();
+        if (!isAdsRemoved()) void showBannerAd();
       }, 120);
     };
 

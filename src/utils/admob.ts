@@ -32,6 +32,8 @@ let bannerRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let lastInterstitialTime = 0;
 let interstitialReady = false;
 let interstitialPrepareInProgress = false;
+let interstitialRetryCount = 0;
+let interstitialRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingDismissCallback: (() => void) | null = null;
 let pendingAdMobOutcome: ((outcome: 'dismissed' | 'failed') => void) | null = null;
 let pendingAdMobShowCallback: (() => void) | null = null;
@@ -84,6 +86,11 @@ export async function initAdMob(): Promise<boolean> {
     await AdMob.addListener(InterstitialAdPluginEvents.Loaded, () => {
       interstitialReady = true;
       interstitialPrepareInProgress = false;
+      interstitialRetryCount = 0;
+      if (interstitialRetryTimer) {
+        clearTimeout(interstitialRetryTimer);
+        interstitialRetryTimer = null;
+      }
       console.log('[AdMob] INTERSTITIAL LOADED');
     });
 
@@ -91,6 +98,23 @@ export async function initAdMob(): Promise<boolean> {
       interstitialReady = false;
       interstitialPrepareInProgress = false;
       console.warn('[AdMob] INTERSTITIAL FAILED TO LOAD:', error);
+
+      if (!Capacitor.isNativePlatform() || isAdsRemoved()) return;
+
+      interstitialRetryCount += 1;
+      if (interstitialRetryCount > 3) {
+        console.warn('[AdMob] Interstitial: giving up after 3 retries');
+        return;
+      }
+
+      const delay = 4000 * interstitialRetryCount;
+
+      if (interstitialRetryTimer) clearTimeout(interstitialRetryTimer);
+      interstitialRetryTimer = window.setTimeout(() => {
+        interstitialRetryTimer = null;
+        console.log('[AdMob] Interstitial retry', interstitialRetryCount);
+        void preloadInterstitial();
+      }, delay);
     });
 
     await AdMob.addListener(InterstitialAdPluginEvents.Showed, () => {
@@ -316,6 +340,12 @@ export async function showInterstitialAd(
     return;
   }
 
+  if (!interstitialReady) {
+    console.log('[Ads] Interstitial not ready — continuing without an ad');
+    onDismiss?.();
+    return;
+  }
+
   if (interstitialInProgress || rewardedAdInProgress) {
     console.warn('[Ads] Another ad is already active; continuing without a second ad.');
     onDismiss?.();
@@ -376,8 +406,6 @@ export async function showInterstitialAd(
       interstitialReady = false;
       adActive = false;
     }
-  } else {
-    console.log('[AdMob] Interstitial not ready; trying Chartboost');
   }
 
   // 2. Chartboost fallback
