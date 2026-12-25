@@ -470,30 +470,11 @@ useEffect(() => {
   }, []);
 
   const handleSkipLevel = useCallback(async () => {
-    const today = new Date().toISOString().slice(0, 10);
-    let data: { date: string; count: number } = { date: today, count: 0 };
-    try {
-      const raw = localStorage.getItem('skip_level_data');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.date === today) data = parsed;
-      }
-    } catch {}
-
-    if (data.count >= 3) {
-      toast('You can skip 3 levels per day. Come back tomorrow!');
-      return;
-    }
-
     const result = await showRewardedAd('Skip_Level', () => {});
     if ('error' in result) {
       toast(result.error);
       return;
     }
-
-    try {
-      localStorage.setItem('skip_level_data', JSON.stringify({ date: today, count: data.count + 1 }));
-    } catch {}
 
     const nextLevel = gameState.level + 1;
     if (nextLevel > unlockedLevel) {

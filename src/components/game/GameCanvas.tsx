@@ -78,6 +78,13 @@ interface Drone {
   lastHit: number;
 }
 
+interface HelperShot {
+  id: string;
+  x: number;
+  y: number;
+  speed: number;
+}
+
 // Brick entrance animation: bricks fall in and settle before play starts
 const ENTRANCE_MS = 1300;
 const BULLET_THEMES = [
@@ -146,6 +153,10 @@ import rockLavaBrown from '@/assets/asteroid_lava_brown.png';
 import rockLavaRed from '@/assets/asteroid_lava_red.png';
 import rockA from '@/assets/asteroid_rock_a.png';
 import rockB from '@/assets/asteroid_rock_b.png';
+import helperDroneImg from '@/assets/helper_drone_hd.png';
+const helperDroneImage = new Image();
+helperDroneImage.src = helperDroneImg;
+
 const SHIP_SPRITES = [
   shipRed, shipGreen, shipPurple, shipGold,
   shipOrange, shipCyan, shipDark, shipSilver,
@@ -289,6 +300,9 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const [bricksRef, setBricks] = useRefState<Brick[]>([]);
   const rocksRef = useRef<Rock[]>([]);
   const rockRespawnAtRef = useRef(0);
+  const helperDroneRef = useRef({ x: GAME_WIDTH / 2, y: 0, nextShot: 0 });
+  const helperShotsRef = useRef<HelperShot[]>([]);
+  const helperHitsRef = useRef<Map<string, number>>(new Map());
   const spawnRocks = useCallback(() => {
     const makeRock = (big: boolean, index: number) => {
       const r = big ? 27 : 17;
@@ -533,6 +547,9 @@ setBricks(newBricks);
     robotWaveRef.current = 0;
     robotRespawnAtRef.current = 0;
     rockRespawnAtRef.current = 0;
+    helperShotsRef.current = [];
+    helperHitsRef.current.clear();
+    helperDroneRef.current = { x: GAME_WIDTH / 2, y: 0, nextShot: 0 };
     levelHadBricksRef.current = false;
         alienWaveRef.current = 0;
     alienNextWaveRef.current = 0;
@@ -2708,16 +2725,16 @@ explosions.forEach(explosion => {
                 const bx = shooter.x + shooter.width / 2;
         const by = shooter.y + shooter.height;
                 setAlienBullets(prev => [...prev,
-                    { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 190, vx: 0 },
-          { id: generateId(), x: bx - 4, y: by - 16, width: 8, height: 8, speed: 190, vx: 0 },
-          { id: generateId(), x: bx - 4, y: by - 32, width: 8, height: 8, speed: 190, vx: 0 },
+                    { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 130, vx: 0 },
+          { id: generateId(), x: bx - 4, y: by - 16, width: 8, height: 8, speed: 130, vx: 0 },
+          { id: generateId(), x: bx - 4, y: by - 32, width: 8, height: 8, speed: 130, vx: 0 },
         ]);
       }
     }
     // Robot firing — ONE robot at a time, like the ships
     if (robotsRef.current.length > 0) {
       const interval = Math.max(2.5, 7 - Math.floor(gameState.level / 50) * 1.2);
-      const boltSpeed = 170 + Math.floor(gameState.level / 50) * 45;
+      const boltSpeed = 120 + Math.floor(gameState.level / 50) * 25;
 
       if (robotNextShotRef.current === 0) robotNextShotRef.current = gameTime + 1.5;
 
@@ -2745,7 +2762,7 @@ explosions.forEach(explosion => {
     // Drones fire one at a time
     if (dronesRef.current.length > 0) {
       const interval = Math.max(2.5, 7 - Math.floor(gameState.level / 50) * 1.2);
-      const boltSpeed = 175 + Math.floor(gameState.level / 50) * 45;
+      const boltSpeed = 125 + Math.floor(gameState.level / 50) * 25;
 
       if (droneNextShotRef.current === 0) droneNextShotRef.current = gameTime + 2;
 
@@ -2808,6 +2825,48 @@ explosions.forEach(explosion => {
       }
     } else {
       rockRespawnAtRef.current = 0;
+    }
+
+    // ---- Helper drone ----
+    const droneTargetX = paddle.x + paddle.width / 2 - 22;
+    helperDroneRef.current.x += (droneTargetX - helperDroneRef.current.x) * 0.12;
+    helperDroneRef.current.y = paddle.y - 78;
+
+    if (gameTime >= helperDroneRef.current.nextShot && !levelCompletingRef.current) {
+      helperDroneRef.current.nextShot = gameTime + 1.4;
+      helperShotsRef.current = [
+        ...helperShotsRef.current,
+        { id: generateId(), x: helperDroneRef.current.x + 22, y: helperDroneRef.current.y + 10, speed: 420 },
+      ];
+    }
+
+    if (helperShotsRef.current.length > 0) {
+      const shots = helperShotsRef.current.map(s => ({ ...s, y: s.y - s.speed * deltaTime }));
+      helperShotsRef.current = shots.filter(s => s.y > -20);
+
+      for (const shot of helperShotsRef.current) {
+        const brick = bricksRef.current.find(b =>
+          !b.destroyed && b.type !== 'indestructible' &&
+          shot.x >= b.x && shot.x <= b.x + b.width &&
+          shot.y <= b.y + b.height && shot.y >= b.y
+        );
+        if (!brick) continue;
+
+        const n = (helperHitsRef.current.get(brick.id) ?? 0) + 1;
+        createParticles(shot.x, shot.y, '#7fe6ff', 3);
+
+        if (n >= 4) {
+          helperHitsRef.current.delete(brick.id);
+          shot.y = -100;
+          setBricks(prev => prev.map(b =>
+            b.id === brick.id ? { ...b, hits: 0, destroyed: true } : b
+          ));
+          destroyBrick(brick, false);
+        } else {
+          helperHitsRef.current.set(brick.id, n);
+          shot.y = -100;
+        }
+      }
     }
 
     // Update alien ships
@@ -3022,7 +3081,7 @@ explosions.forEach(explosion => {
     checkLevelComplete();
 
     // Rendering is handled once per animation frame by useGameLoop.
-  }, [gameState.level, createParticles, destroyBrick, onScoreChange, onLevelComplete, onGameOver, setGameState, triggerScreenShake, handleExplosion, checkLevelComplete, fireLaser, isMonster, spawnRocks]);
+  }, [gameState.level, createParticles, destroyBrick, onScoreChange, onLevelComplete, onGameOver, setGameState, setBricks, triggerScreenShake, handleExplosion, checkLevelComplete, fireLaser, isMonster, spawnRocks]);
 
   useGameLoop(gameLoop, gameState.status === 'playing', (alpha) => {
     renderAlphaRef.current = typeof alpha === 'number' && alpha >= 0 && alpha <= 1 ? alpha : 1;
@@ -3727,16 +3786,19 @@ explosions.forEach(explosion => {
 
       ctx.globalAlpha = 0.7;
       ctx.fillStyle = trail;
-      ctx.fillRect(boltX - 4, boltY - 4, 8, 24);
+      ctx.fillRect(boltX - 1.5, boltY - 4, 3, 24);
       ctx.globalAlpha = 1;
 
       ctx.shadowColor = theme.glow;
-      ctx.shadowBlur = 11;
-      ctx.fillStyle = theme.core;
-      ctx.fillRect(boltX - 1.6, boltY - 5, 3.2, 15);
-
+      ctx.shadowBlur = 12;
       ctx.fillStyle = theme.mid;
-      ctx.fillRect(boltX - 2.6, boltY, 5.2, 10);
+      ctx.fillRect(boltX - 1.5, boltY - 4, 3, 14);
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = theme.core;
+      ctx.fillRect(boltX - 0.5, boltY - 3, 1, 11);
+      ctx.beginPath();
+      ctx.arc(boltX, boltY - 4, 2.5, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.restore();
     });
@@ -3970,30 +4032,19 @@ explosions.forEach(explosion => {
         const by = bullet.y;
 
         ctx.save();
-
-        // outer glow trail
-        const trail = ctx.createLinearGradient(bx, by - 14, bx, by + 18);
-        trail.addColorStop(0, 'rgba(255,255,255,0)');
-        trail.addColorStop(0.5, theme.glow);
-        trail.addColorStop(1, 'rgba(255,255,255,0)');
-
-        ctx.globalAlpha = 0.55;
-        ctx.fillStyle = trail;
-        ctx.fillRect(bx - 4, by - 14, 8, 32);
-        ctx.globalAlpha = 1;
-
-        // core bolt
         ctx.shadowColor = theme.glow;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 12;
+
         ctx.fillStyle = theme.mid;
         ctx.beginPath();
-        ctx.roundRect(bx - 3, by, 6, 16, 3);
+        ctx.roundRect(bx - 4, by - 2, 8, 18, 4);
         ctx.fill();
 
-        // white-hot centre
         ctx.shadowBlur = 4;
         ctx.fillStyle = theme.core;
-        ctx.fillRect(bx - 1.2, by + 2, 2.4, 11);
+        ctx.beginPath();
+        ctx.roundRect(bx - 1.6, by + 1, 3.2, 11, 1.6);
+        ctx.fill();
 
         ctx.restore();
         continue;
@@ -4006,21 +4057,23 @@ explosions.forEach(explosion => {
 
         ctx.save();
         ctx.shadowColor = theme.glow;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 12;
 
         ctx.fillStyle = theme.mid;
         ctx.beginPath();
-        ctx.moveTo(bx - 4, by);
-        ctx.lineTo(bx + 4, by);
-        ctx.lineTo(bx, by + 18);
+        ctx.moveTo(bx, by + 20);
+        ctx.lineTo(bx - 6, by);
+        ctx.lineTo(bx, by + 5);
+        ctx.lineTo(bx + 6, by);
         ctx.closePath();
         ctx.fill();
 
+        ctx.shadowBlur = 4;
         ctx.fillStyle = theme.core;
         ctx.beginPath();
-        ctx.moveTo(bx - 1.6, by + 2);
-        ctx.lineTo(bx + 1.6, by + 2);
-        ctx.lineTo(bx, by + 13);
+        ctx.moveTo(bx, by + 15);
+        ctx.lineTo(bx - 2.5, by + 3);
+        ctx.lineTo(bx + 2.5, by + 3);
         ctx.closePath();
         ctx.fill();
 
@@ -4031,24 +4084,24 @@ explosions.forEach(explosion => {
       const theme = getBulletTheme(gameState.level);
       const bx = bullet.x + (bullet.width || 8) / 2;
       const by = bullet.y + (bullet.height || 8) / 2;
-      const r = Math.max(bullet.width, bullet.height) * 0.75;
+      const r = Math.max(bullet.width, bullet.height) * 0.7;
 
       ctx.save();
 
-      const halo = ctx.createRadialGradient(bx, by, r * 0.2, bx, by, r * 2);
+      const halo = ctx.createRadialGradient(bx, by, r * 0.15, bx, by, r * 2.1);
       halo.addColorStop(0, theme.core);
-      halo.addColorStop(0.45, theme.mid);
+      halo.addColorStop(0.4, theme.mid);
       halo.addColorStop(1, 'rgba(0,0,0,0)');
 
-      ctx.globalAlpha = 0.8;
+      ctx.globalAlpha = 0.85;
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(bx, by, r * 2, 0, Math.PI * 2);
+      ctx.arc(bx, by, r * 2.1, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
 
       ctx.shadowColor = theme.glow;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 14;
       ctx.fillStyle = theme.mid;
       ctx.beginPath();
       ctx.arc(bx, by, r, 0, Math.PI * 2);
@@ -4057,7 +4110,7 @@ explosions.forEach(explosion => {
       ctx.shadowBlur = 4;
       ctx.fillStyle = theme.core;
       ctx.beginPath();
-      ctx.arc(bx, by, r * 0.5, 0, Math.PI * 2);
+      ctx.arc(bx, by, r * 0.48, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
@@ -4074,6 +4127,27 @@ explosions.forEach(explosion => {
       paddle.hasShield,
       isGhostPaddle
     );
+
+    // ---- Helper drone ----
+    if (helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
+      const dw = 44;
+      const dh = dw * (helperDroneImage.naturalHeight / helperDroneImage.naturalWidth);
+      const bob = Math.sin(gameTime * 4) * 2;
+
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.drawImage(helperDroneImage, helperDroneRef.current.x, helperDroneRef.current.y + bob, dw, dh);
+      ctx.restore();
+
+      ctx.save();
+      ctx.shadowColor = '#5fe4ff';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#d9fbff';
+      for (const shot of helperShotsRef.current) {
+        ctx.fillRect(shot.x - 1.5, shot.y, 3, 10);
+      }
+      ctx.restore();
+    }
 
                 // Draw the fixed-length aiming arrow from the stationary ball.
     if (magnetBallsRef.current.size > 0) {

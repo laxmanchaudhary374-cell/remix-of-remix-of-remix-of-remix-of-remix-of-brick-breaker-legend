@@ -2,10 +2,12 @@ import React from 'react';
 import { Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 const RATE_KEY = 'neon_breaker_rate_prompted'; // stores how many times we asked
+const RATED_KEY = 'neon_breaker_rated';
 
 export const shouldShowRatePrompt = (level: number): boolean => {
   if (level !== 10 && level !== 20 && level !== 30) return false;
   try {
+    if (localStorage.getItem(RATED_KEY) === 'true') return false;
     const count = parseInt(localStorage.getItem(RATE_KEY) || '0', 10);
     return count < 3;
   } catch { return false; }
@@ -27,6 +29,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.neonbrickbre
 const RateUsPopup: React.FC<Props> = ({ onClose }) => {
   const handleRate = () => {
     markRatePrompted();
+    try { localStorage.setItem(RATED_KEY, 'true'); } catch {}
     try { window.open(PLAY_URL, '_blank'); } catch {}
     onClose();
   };
