@@ -69,7 +69,7 @@ const monsterIndexForLevel = (level: number): number => {
   h ^= h >>> 15;
   h = Math.imul(h, 2246822519) >>> 0;
   h ^= h >>> 13;
-  return h % MONSTER_ART.length;
+  return (h >>> 0) % MONSTER_ART.length;
 };
 
 export const getMonsterArt = (level: number): MonsterArt =>
