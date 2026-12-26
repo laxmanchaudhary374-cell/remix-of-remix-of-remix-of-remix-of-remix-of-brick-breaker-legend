@@ -110,10 +110,10 @@ export const shouldDropPowerUp = (): boolean => {
 };
 
 export const getRandomPowerUpType = (): PowerUpType => {
-  const types: PowerUpType[] = ['widen', 'multiball', 'sevenball', 'bigball', 'slow', 'extralife', 'fireball', 'laser', 'magnet', 'shield', 'shrink', 'speedup', 'autopaddle', 'shock', 'ghost'];
-  const weights = [0.10, 0.09, 0.04, 0.06, 0.08, 0.06, 0.08, 0.06, 0.05, 0.05, 0.04, 0.04, 0.06, 0.05, 0.14];
+  const types: PowerUpType[] = ['widen', 'multiball', 'sevenball', 'bigball', 'slow', 'extralife', 'fireball', 'laser', 'magnet', 'shield', 'shrink', 'speedup', 'autopaddle', 'shock', 'ghost', 'helper'];
+  const weights = [0.10, 0.09, 0.04, 0.06, 0.08, 0.06, 0.08, 0.06, 0.05, 0.05, 0.04, 0.04, 0.06, 0.05, 0.14, 0.1];
   
-  const random = Math.random();
+  const random = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
   let cumulative = 0;
   
   for (let i = 0; i < types.length; i++) {
@@ -156,6 +156,7 @@ export const getPowerUpColor = (type: PowerUpType): string => {
     autopaddle: 'hsl(120, 80%, 50%)',
     shock: 'hsl(60, 100%, 50%)',
     ghost: 'hsl(200, 80%, 60%)',
+    helper: 'hsl(190, 100%, 55%)',
   };
   return colors[type];
 };
@@ -177,6 +178,7 @@ export const getPowerUpLabel = (type: PowerUpType): string => {
     autopaddle: 'A',
     shock: 'Z',
     ghost: '👻',
+    helper: 'HELPER',
   };
   return labels[type];
 };

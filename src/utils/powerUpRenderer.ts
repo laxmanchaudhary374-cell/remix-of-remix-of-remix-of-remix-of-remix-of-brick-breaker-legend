@@ -396,6 +396,15 @@ const drawLaserIcon = (ctx: CanvasRenderingContext2D, x: number, y: number, size
   ctx.fill();
 };
 
+const drawHelperIcon = (ctx: CanvasRenderingContext2D, x: number, y: number, size: number) => {
+  drawBlueCircleBackground(ctx, x, y, size);
+  ctx.fillStyle = 'hsl(190, 100%, 75%)';
+  ctx.font = `bold ${size * 0.28}px Orbitron, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('HELPER', x, y);
+};
+
 // Draw shield icon (barrier in blue circle)
 const drawShieldIcon = (ctx: CanvasRenderingContext2D, x: number, y: number, size: number) => {
   drawBlueCircleBackground(ctx, x, y, size);
@@ -599,6 +608,9 @@ const drawPowerUpIcon = (
     case 'laser':
       drawLaserIcon(ctx, x, y, size);
       break;
+    case 'helper':
+      drawHelperIcon(ctx, x, y, size);
+      break;
     case 'magnet':
       drawMagnetIcon(ctx, x, y, size);
       break;
@@ -631,6 +643,7 @@ const getPowerUpColors = (type: PowerUpType): { bgColor: string; glowColor: stri
     shrink: { bgColor: 'hsl(200, 85%, 50%)', glowColor: 'hsla(200, 100%, 60%, 0.7)', isNegative: true },
     extralife: { bgColor: 'hsl(200, 85%, 50%)', glowColor: 'hsla(200, 100%, 60%, 0.7)', isNegative: false },
     laser: { bgColor: 'hsl(200, 85%, 50%)', glowColor: 'hsla(200, 100%, 60%, 0.7)', isNegative: false },
+    helper: { bgColor: 'hsl(200, 85%, 50%)', glowColor: 'hsla(200, 100%, 60%, 0.7)', isNegative: false },
     magnet: { bgColor: 'hsl(200, 85%, 50%)', glowColor: 'hsla(200, 100%, 60%, 0.7)', isNegative: false },
     shield: { bgColor: 'hsl(200, 85%, 50%)', glowColor: 'hsla(200, 100%, 60%, 0.7)', isNegative: false },
     speedup: { bgColor: 'hsl(200, 85%, 50%)', glowColor: 'hsla(200, 100%, 60%, 0.7)', isNegative: true },

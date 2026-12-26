@@ -15,6 +15,18 @@ import grinningGolem from '@/assets/monsters/grinning-golem.webp';
 import iceGolem from '@/assets/monsters/ice-golem.webp';
 import goldenDragon from '@/assets/monsters/golden-dragon.webp';
 import cyanSkull from '@/assets/monsters/cyan-skull.webp';
+import monsterDragon from '@/assets/monster_dragon.png';
+import monsterSpider from '@/assets/monster_spider.png';
+import monsterCruiser from '@/assets/monster_cruiser.png';
+import monsterSkull from '@/assets/monster_skull.png';
+import monsterJelly from '@/assets/monster_jelly.png';
+import monsterPurple from '@/assets/monster_purple.png';
+import monsterMech from '@/assets/monster_mech.png';
+import monsterRing from '@/assets/monster_ring.png';
+import monsterBat from '@/assets/monster_bat.png';
+import monsterLord from '@/assets/monster_lord.png';
+import monsterSilver from '@/assets/monster_silver.png';
+import monsterCrab from '@/assets/monster_crab.png';
 
 export interface MonsterArt {
   name: string;
@@ -37,6 +49,18 @@ export const MONSTER_ART: MonsterArt[] = [
   { name: 'FROST GOLEM', url: iceGolem },
   { name: 'GOLDEN DRAGON', url: goldenDragon },
   { name: 'VOID SKULL', url: cyanSkull },
+  { name: 'VOID DRAKE', url: monsterDragon },
+  { name: 'STAR SPIDER', url: monsterSpider },
+  { name: 'IRON CRUISER', url: monsterCruiser },
+  { name: 'ASH SKULL', url: monsterSkull },
+  { name: 'ABYSS JELLY', url: monsterJelly },
+  { name: 'VIOLET REAPER', url: monsterPurple },
+  { name: 'CORE SENTINEL', url: monsterMech },
+  { name: 'HALO STATION', url: monsterRing },
+  { name: 'NIGHT BAT', url: monsterBat },
+  { name: 'CRIMSON LORD', url: monsterLord },
+  { name: 'SILVER FANG', url: monsterSilver },
+  { name: 'CLAW TITAN', url: monsterCrab },
 ];
 
 export const getMonsterArt = (level: number): MonsterArt =>

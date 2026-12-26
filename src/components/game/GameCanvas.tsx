@@ -119,13 +119,11 @@ import { drawPowerUp } from '@/utils/powerUpRenderer';
 import { audioManager } from '@/utils/audioManager';
 import spaceBackground from '@/assets/space-background.jpg';
 import shipRed from '@/assets/ship_red.png';
-import shipGreen from '@/assets/ship_green.png';
-import shipPurple from '@/assets/ship_purple.png';
-import shipGold from '@/assets/ship_gold.png';
-import shipOrange from '@/assets/ship_orange.png';
-import shipCyan from '@/assets/ship_cyan.png';
-import shipDark from '@/assets/ship_dark.png';
-import shipSilver from '@/assets/ship_silver.png';
+import shipBlue from '@/assets/ship_blue.png';
+import shipMint from '@/assets/ship_mint.png';
+import shipCopper from '@/assets/ship_copper.png';
+import shipYellow from '@/assets/ship_yellow.png';
+import shipWhite from '@/assets/ship_white.png';
 import robotRed from '@/assets/robot_red.png';
 import robotSilver from '@/assets/robot_silver.png';
 import robotPurple from '@/assets/robot_purple.png';
@@ -135,15 +133,11 @@ import robotGold from '@/assets/robot_gold.png';
 import robotBlue from '@/assets/robot_blue.png';
 import robotBlack from '@/assets/robot_black.png';
 import robotCyan from '@/assets/robot_cyan.png';
-import dronePurple from '@/assets/drone_purple.png';
-import droneGold from '@/assets/drone_gold.png';
-import droneBlue from '@/assets/drone_blue.png';
-import droneRed from '@/assets/drone_red.png';
-import droneSilver from '@/assets/drone_silver.png';
-import droneGrey from '@/assets/drone_grey.png';
-import droneOrangeBox from '@/assets/drone_orange_box.png';
-import droneOrange from '@/assets/drone_orange.png';
-import droneRedEye from '@/assets/drone_red_eye.png';
+import droneRedQuad from '@/assets/drone_red_quad.png';
+import droneBlackQuad from '@/assets/drone_black_quad.png';
+import droneBlueTri from '@/assets/drone_blue_tri.png';
+import droneBlueLens from '@/assets/drone_blue_lens.png';
+import dronePink from '@/assets/drone_pink.png';
 import rockSilver from '@/assets/asteroid_silver.png';
 import rockBlue from '@/assets/asteroid_blue.png';
 import rockOrange from '@/assets/asteroid_orange.png';
@@ -159,8 +153,7 @@ const helperDroneImage = new Image();
 helperDroneImage.src = helperDroneImg;
 
 const SHIP_SPRITES = [
-  shipRed, shipGreen, shipPurple, shipGold,
-  shipOrange, shipCyan, shipDark, shipSilver,
+  shipRed, shipBlue, shipMint, shipCopper, shipYellow, shipWhite,
 ];
 const shipImages = SHIP_SPRITES.map((src) => {
   const img = new Image();
@@ -177,8 +170,7 @@ const robotImages = ROBOT_SPRITES.map((src) => {
   return img;
 });
 const DRONE_SPRITES = [
-  dronePurple, droneGold, droneBlue, droneRed, droneSilver,
-  droneGrey, droneOrangeBox, droneOrange, droneRedEye,
+  droneRedQuad, droneBlackQuad, droneBlueTri, droneBlueLens, dronePink,
 ];
 const droneImages = DRONE_SPRITES.map((src) => {
   const img = new Image();
@@ -302,6 +294,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const rocksRef = useRef<Rock[]>([]);
   const rockRespawnAtRef = useRef(0);
   const helperDroneRef = useRef({ x: GAME_WIDTH / 2, y: 0, nextShot: 0 });
+  const helperActiveRef = useRef(false);
   const helperShotsRef = useRef<HelperShot[]>([]);
   const helperHitsRef = useRef<Map<string, number>>(new Map());
   const spawnRocks = useCallback(() => {
@@ -551,6 +544,7 @@ setBricks(newBricks);
     helperShotsRef.current = [];
     helperHitsRef.current.clear();
     helperDroneRef.current = { x: GAME_WIDTH / 2, y: 0, nextShot: 0 };
+    helperActiveRef.current = false;
     levelHadBricksRef.current = false;
         alienWaveRef.current = 0;
     alienNextWaveRef.current = 0;
@@ -1191,6 +1185,9 @@ const stepDt = clampedDt / numSteps;
           // #12 Laser Gun emergency: 10 seconds of auto-firing lasers.
           setPaddle(prev => ({ ...prev, hasLaser: true }));
           setTimeout(() => setPaddle(prev => ({ ...prev, hasLaser: false })), 10000);
+          break;
+        case 'helper':
+          helperActiveRef.current = true;
           break;
       }
     }
@@ -2412,6 +2409,9 @@ explosions.forEach(explosion => {
               setPaddle(prev => ({ ...prev, hasLaser: true }));
               setTimeout(() => setPaddle(prev => ({ ...prev, hasLaser: false })), 7000);
               break;
+            case 'helper':
+              helperActiveRef.current = true;
+              break;
             case 'magnet':
               setPaddle(prev => ({ ...prev, hasMagnet: true }));
               engineRef.current.hasMagnet = true;
@@ -2829,7 +2829,7 @@ explosions.forEach(explosion => {
     }
 
     // ---- Helper drone ----
-    const helperLevel = [3, 6, 8].includes(gameState.level % 10);
+    const helperLevel = [3, 6, 8].includes(gameState.level % 10) || helperActiveRef.current;
     const tier = getDifficultyTier(gameState.level);
 
     if (helperLevel) {
@@ -4202,7 +4202,7 @@ explosions.forEach(explosion => {
     );
 
     // ---- Helper drone ----
-    if ([3, 6, 8].includes(gameState.level % 10) && helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
+    if (([3, 6, 8].includes(gameState.level % 10) || helperActiveRef.current) && helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
       const dw = 44;
       const dh = dw * (helperDroneImage.naturalHeight / helperDroneImage.naturalWidth);
       const bob = Math.sin(gameTime * 4) * 2;

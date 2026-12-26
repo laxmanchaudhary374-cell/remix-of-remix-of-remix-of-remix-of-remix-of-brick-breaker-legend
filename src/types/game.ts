@@ -82,7 +82,8 @@ export type PowerUpType =
   | 'speedup'     // Ball speeds up (negative)
   | 'autopaddle'  // Paddle moves automatically for 10 seconds
   | 'shock'       // Chain lightning destroys nearby bricks
-  | 'ghost';      // Ghost haunts paddle - slides away from ball
+  | 'ghost'       // Ghost haunts paddle - slides away from ball
+  | 'helper';     // Spawns the helper drone for the rest of the level
 
 export interface Plane {
   id: string;

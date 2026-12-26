@@ -69,23 +69,27 @@ const setStoredCoins = (coins: number) => {
 
 type ScreenState = 'splash' | 'menu' | 'playing' | 'paused' | 'gameover' | 'levelcomplete' | 'won';
 type ModalType = 'none' | 'daily' | 'wheel' | 'shop' | 'tutorial';
+type EmergencyType = 'auto' | 'shock' | 'multi' | 'laser' | 'helper';
+type EmergencyCounts = Record<EmergencyType, number>;
 
-const EMERGENCY_PRICES: Record<string, { cost: number; label: string }> = {
+const EMERGENCY_PRICES: Record<EmergencyType, { cost: number; label: string }> = {
   auto: { cost: 50, label: 'Auto Paddle' },
   shock: { cost: 75, label: 'Electric Shock' },
   multi: { cost: 100, label: 'Three-Ball' },
   laser: { cost: 60, label: 'Laser Gun' },
+  helper: { cost: 300, label: 'Helper Drone' },
 };
 
-const getEmergencyCounts = () => {
+const getEmergencyCounts = (): EmergencyCounts => {
   try {
     return {
       auto: parseInt(localStorage.getItem('neon_breaker_em_auto') || '5'),
       shock: parseInt(localStorage.getItem('neon_breaker_em_shock') || '5'),
       multi: parseInt(localStorage.getItem('neon_breaker_em_multi') || '4'),
       laser: parseInt(localStorage.getItem('neon_breaker_em_laser') || '3'),
+      helper: parseInt(localStorage.getItem('neon_breaker_em_helper') || '0'),
     };
-  } catch { return { auto: 5, shock: 5, multi: 4, laser: 3 }; }
+  } catch { return { auto: 5, shock: 5, multi: 4, laser: 3, helper: 0 }; }
 };
 
 const BrickBreakerGame: React.FC = () => {
@@ -96,10 +100,10 @@ const BrickBreakerGame: React.FC = () => {
   const [persistentCoins, setPersistentCoins] = useState(getStoredCoins());
   const [activeModal, setActiveModal] = useState<ModalType>('none');
   const [pendingPowerUps, setPendingPowerUps] = useState<string[]>([]);
-  const [emergencyCounts, setEmergencyCounts] = useState(getEmergencyCounts);
+  const [emergencyCounts, setEmergencyCounts] = useState<EmergencyCounts>(getEmergencyCounts);
   const emergencyRef = useRef<string | null>(null);
   const pendingNextLevelRef = useRef<number | null>(null);
-  const [buyPrompt, setBuyPrompt] = useState<'auto' | 'shock' | 'multi' | 'laser' | null>(null);
+  const [buyPrompt, setBuyPrompt] = useState<EmergencyType | null>(null);
   const [showEmCoach, setShowEmCoach] = useState(false);
   const [lives, setLives] = useState(getStoredLives);
   const [lastRegen, setLastRegen] = useState(getStoredLastRegen);
@@ -316,7 +320,7 @@ useEffect(() => {
     setPersistentCoins(newTotal);
     setStoredCoins(newTotal);
     if (item.category === 'emergency') {
-      const key = item.type as 'auto' | 'shock' | 'multi' | 'laser';
+      const key = item.type as EmergencyType;
       setEmergencyCounts(prev => {
         const newVal = prev[key] + 1;
         const updated = { ...prev, [key]: newVal };
@@ -564,7 +568,7 @@ useEffect(() => {
     setShowEmCoach(false);
   }, []);
 
-  const handleEmergencyPowerUp = useCallback((type: 'auto' | 'shock' | 'multi' | 'laser') => {
+  const handleEmergencyPowerUp = useCallback((type: EmergencyType) => {
     if (showEmCoach) dismissEmCoach();
     if (screenState !== 'playing') return;
     if (emergencyCounts[type] <= 0) {
@@ -589,7 +593,7 @@ useEffect(() => {
     const newCoins = persistentCoins - price;
     setPersistentCoins(newCoins);
     setStoredCoins(newCoins);
-    const key = buyPrompt as 'auto' | 'shock' | 'multi' | 'laser';
+    const key = buyPrompt;
     setEmergencyCounts(prev => {
       const newVal = prev[key] + 1;
       const updated = { ...prev, [key]: newVal };
@@ -722,6 +726,7 @@ useEffect(() => {
               { key: 'shock' as const, label: '⚡', isText: false, kind: 'emoji' as const },
               { key: 'multi' as const, label: null, isText: false, kind: 'multi' as const },
               { key: 'laser' as const, label: null, isText: false, kind: 'laser' as const },
+              { key: 'helper' as const, label: 'D', isText: false, kind: 'helper' as const },
             ]).map((btn) => (
               <button
                 key={btn.key}
@@ -760,6 +765,8 @@ useEffect(() => {
                     {/* white paddle */}
                     <rect x="4" y="16" width="20" height="5" rx="2.5" fill="white" />
                   </svg>
+                ) : btn.kind === 'helper' ? (
+                  <span className="text-white font-bold text-xl leading-none" style={{ textShadow: '0 0 10px hsla(190, 100%, 70%, 0.9), 0 1px 2px rgba(0,0,0,0.5)' }}>{btn.label}</span>
                 ) : btn.isText ? (
                   <span className="font-bold text-sm leading-none" style={{ color: 'hsl(50, 100%, 55%)', textShadow: '0 0 10px hsla(50, 100%, 50%, 0.8), 0 1px 2px rgba(0,0,0,0.5)', fontFamily: 'Orbitron, sans-serif' }}>{btn.label}</span>
                 ) : (

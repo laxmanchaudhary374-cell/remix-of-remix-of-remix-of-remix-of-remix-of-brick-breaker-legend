@@ -20,6 +20,7 @@ const SHOP_ITEMS: ShopItem[] = [
   { id: 'em_shock', name: 'Electric Shock', description: 'Chain lightning destroys bricks', cost: 150, category: 'emergency', type: 'shock', emoji: '' },
   { id: 'em_multi', name: 'Three-Ball', description: 'Multiplies all balls by 3', cost: 200, category: 'emergency', type: 'multi', emoji: '' },
   { id: 'em_laser', name: 'Laser Gun', description: 'Paddle auto-fires lasers for 10s', cost: 200, category: 'emergency', type: 'laser', emoji: '' },
+  { id: 'em_helper', name: 'Helper Drone', description: 'A drone that fights for you for the whole level', cost: 300, category: 'emergency', type: 'helper', emoji: '' },
   // Standard Power-ups
   { id: 'pu_shield', name: 'Shield', description: 'Safety net for 10 seconds', cost: 80, category: 'powerup', type: 'shield', emoji: '' },
   { id: 'pu_fireball', name: 'Fireball', description: 'Ball destroys all bricks in one hit', cost: 120, category: 'powerup', type: 'fireball', emoji: '' },
