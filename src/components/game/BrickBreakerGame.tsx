@@ -21,6 +21,7 @@ import { initAdMob, showBannerAd, showInterstitialAd, preloadInterstitial, isAds
 import { calculateStars, setLevelStars } from '@/utils/starStorage';
 import { initDailyReminder } from '@/utils/notifications';
 import { getWorldBg } from '@/utils/worldBackgrounds';
+import { getHelperLevel, setHelperLevel } from '@/utils/helperUpgrade';
 import RateUsPopup, { shouldShowRatePrompt } from './RateUsPopup';
 import LanguageSelectScreen, { hasChosenLanguage } from './LanguageSelectScreen';
 import spaceBackground from '@/assets/space-background.jpg';
@@ -315,6 +316,16 @@ useEffect(() => {
   }, [persistentCoins]);
 
   const handleShopPurchase = useCallback((item: ShopItem) => {
+    if (item.type === 'helper_upgrade') {
+      const helperLevel = getHelperLevel();
+      if (helperLevel >= 3 || persistentCoins < item.cost) return;
+      const newTotal = persistentCoins - item.cost;
+      setPersistentCoins(newTotal);
+      setStoredCoins(newTotal);
+      setHelperLevel(helperLevel + 1);
+      return;
+    }
+
     if (persistentCoins < item.cost) return;
     const newTotal = persistentCoins - item.cost;
     setPersistentCoins(newTotal);

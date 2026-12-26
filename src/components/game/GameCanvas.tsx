@@ -35,6 +35,7 @@ import {
   MONSTER_START_X, MONSTER_START_Y, MONSTER_BODY_WIDTH, MONSTER_BODY_HEIGHT,
 } from '@/utils/monsterLevels';
 import { getMonsterImage, preloadMonsterImages } from '@/utils/monsterImages';
+import { getHelperLevel, getHelperStats } from '@/utils/helperUpgrade';
 
 interface Rock {
   id: string;
@@ -2052,6 +2053,7 @@ setLasers(prevLasers => {
     if (robotsRef.current.length > 0) {
       const hitRobots = new Set<string>();
       const bouncedBalls = new Set<string>();
+      const hitRobotByBall = new Map<string, { cx: number; cy: number; w: number; h: number }>();
 
       for (const ball of balls) {
         for (const robot of robotsRef.current) {
@@ -2071,6 +2073,7 @@ setLasers(prevLasers => {
 
           hitRobots.add(robot.id);
           bouncedBalls.add(ball.id);
+          hitRobotByBall.set(ball.id, { cx, cy, w, h });
 
           robot.hp -= 1;
           robot.lastHit = gameTime;
@@ -2099,18 +2102,21 @@ setLasers(prevLasers => {
 
         setBalls(prev => prev.map(ball => {
           if (!bouncedBalls.has(ball.id)) return ball;
-
-          const pushY = ball.velocity.dy > 0 ? -1 : 1;
+          const hit = hitRobotByBall.get(ball.id);
+          if (!hit) return ball;
+          const dx = ball.position.x - hit.cx;
+          const dy = ball.position.y - hit.cy;
+          const hitSide = Math.abs(dx) / (hit.w / 2) > Math.abs(dy) / (hit.h / 2);
 
           return {
             ...ball,
             position: {
-              x: ball.position.x,
-              y: ball.position.y + pushY * (ball.radius + 8),
+              x: hitSide ? ball.position.x + (dx > 0 ? 8 : -8) : ball.position.x,
+              y: hitSide ? ball.position.y : ball.position.y + (dy > 0 ? 10 : -10),
             },
             velocity: {
-              dx: ball.velocity.dx,
-              dy: -ball.velocity.dy,
+              dx: hitSide ? -ball.velocity.dx : ball.velocity.dx,
+              dy: hitSide ? ball.velocity.dy : -ball.velocity.dy,
             },
           };
         }));
@@ -2125,10 +2131,18 @@ setLasers(prevLasers => {
         const db = Math.hypot(ball.position.x - portal.bx, ball.position.y - portal.by);
 
         if (da < portal.radius + ball.radius) {
-          return { ...ball, position: { x: portal.bx + portal.radius + ball.radius + 2, y: portal.by } };
+          return {
+            ...ball,
+            position: { x: portal.bx + portal.radius + ball.radius + 2, y: portal.by },
+            velocity: { dx: -ball.velocity.dx, dy: -ball.velocity.dy },
+          };
         }
         if (db < portal.radius + ball.radius) {
-          return { ...ball, position: { x: portal.ax + portal.radius + ball.radius + 2, y: portal.ay } };
+          return {
+            ...ball,
+            position: { x: portal.ax + portal.radius + ball.radius + 2, y: portal.ay },
+            velocity: { dx: -ball.velocity.dx, dy: -ball.velocity.dy },
+          };
         }
         return ball;
       };
@@ -2784,11 +2798,21 @@ explosions.forEach(explosion => {
         setAlienShips(prev => prev.map((s: any) => (s.id === shooter.id ? { ...s, lastShot: gameTime } : s)));
                 const bx = shooter.x + shooter.width / 2;
         const by = shooter.y + shooter.height;
-                setAlienBullets(prev => [...prev,
-                    { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 140 + getDifficultyTier(gameState.level) * 15, vx: 0 },
-          { id: generateId(), x: bx - 4, y: by - 16, width: 8, height: 8, speed: 140 + getDifficultyTier(gameState.level) * 15, vx: 0 },
-          { id: generateId(), x: bx - 4, y: by - 32, width: 8, height: 8, speed: 140 + getDifficultyTier(gameState.level) * 15, vx: 0 },
-        ]);
+                const shipSpeed = 140 + getDifficultyTier(gameState.level) * 15;
+                const extra = Math.min(2, getDifficultyTier(gameState.level));
+                const volley: any[] = [];
+                for (let v = 0; v <= 2 + extra; v++) {
+                  volley.push({
+                    id: generateId(),
+                    x: bx - 4,
+                    y: by - v * 16,
+                    width: 8,
+                    height: 8,
+                    speed: shipSpeed,
+                    vx: 0,
+                  });
+                }
+                setAlienBullets(prev => [...prev, ...volley]);
       }
     }
     // Robot firing — ONE robot at a time, like the ships
@@ -2888,7 +2912,8 @@ explosions.forEach(explosion => {
     }
 
     // ---- Helper drone ----
-    const helperLevel = helperActiveRef.current;
+    const helperStats = getHelperStats(getHelperLevel());
+    const helperLevel = helperActiveRef.current && helperStats.owned;
     const tier = getDifficultyTier(gameState.level);
 
     if (helperLevel) {
@@ -2899,7 +2924,7 @@ explosions.forEach(explosion => {
       helperDroneRef.current.y = paddle.y - 78;
 
       // Continuous fire, faster as the level grows
-      const helperInterval = Math.max(0.9, 1.6 - tier * 0.08);
+      const helperInterval = Math.max(0.45, helperStats.interval - tier * 0.05);
 
       if (gameTime >= helperDroneRef.current.nextShot && !levelCompletingRef.current) {
         helperDroneRef.current.nextShot = gameTime + helperInterval;
@@ -2925,6 +2950,13 @@ explosions.forEach(explosion => {
         for (const d of dronesRef.current) {
           consider(d.x + 35, d.y + 35);
         }
+        for (const rock of rocksRef.current) {
+          consider(rock.x, rock.y);
+        }
+
+        for (const brick of bricksRef.current) {
+          if (!brick.destroyed) consider(brick.x + brick.width / 2, brick.y + brick.height / 2);
+        }
 
         let vx = 0;
         let vy = -1;
@@ -2936,11 +2968,20 @@ explosions.forEach(explosion => {
           vy = dy / len;
         }
 
-        const speed = 420;
-        helperShotsRef.current = [
-          ...helperShotsRef.current,
-          { id: generateId(), x: hx, y: hy, vx: vx * speed, vy: vy * speed, speed },
-        ];
+        const speed = helperStats.speed;
+        const spread = helperStats.shots === 2 ? 0.22 : 0;
+
+        for (let k = 0; k < helperStats.shots; k++) {
+          const ang = Math.atan2(vy, vx) + (k === 0 ? -spread : spread);
+          helperShotsRef.current.push({
+            id: generateId(),
+            x: hx,
+            y: hy,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed,
+            speed,
+          });
+        }
       }
     }
 
@@ -2954,7 +2995,10 @@ explosions.forEach(explosion => {
         .filter(s => s.y > -20 && s.x > -20 && s.x < GAME_WIDTH + 20);
 
       // Helper shots need more hits early, fewer later
-      const hitsNeeded = Math.max(1, 4 - Math.floor(tier / 2));
+      const hitsNeeded = Math.min(
+        Math.max(1, 4 - Math.floor(tier / 2)),
+        Math.max(1, helperStats.hitsToBreak),
+      );
 
       for (const shot of helperShotsRef.current) {
         let consumed = false;
@@ -3056,11 +3100,27 @@ explosions.forEach(explosion => {
               const newHp = ship.hp - (isFireball ? 2 : 1);
 
               // bounce the ball away, like hitting a brick
-              setBalls(prev => prev.map(b => b.id === ball.id ? {
-                ...b,
-                velocity: { dx: -b.velocity.dx, dy: -b.velocity.dy },
-                position: { x: b.position.x, y: b.position.y + (b.velocity.dy > 0 ? -14 : 14) },
-              } : b));
+              setBalls(prev => prev.map(b => {
+                if (b.id !== ball.id) return b;
+
+                const shipCx = ship.x + ship.width / 2;
+                const shipCy = ship.y + ship.height / 2;
+                const dx = b.position.x - shipCx;
+                const dy = b.position.y - shipCy;
+
+                const hitSide = Math.abs(dx) / (ship.width / 2) > Math.abs(dy) / (ship.height / 2);
+
+                return {
+                  ...b,
+                  velocity: hitSide
+                    ? { dx: -b.velocity.dx, dy: b.velocity.dy }
+                    : { dx: b.velocity.dx, dy: -b.velocity.dy },
+                  position: {
+                    x: hitSide ? b.position.x + (dx > 0 ? 8 : -8) : b.position.x,
+                    y: hitSide ? b.position.y : b.position.y + (dy > 0 ? 10 : -10),
+                  },
+                };
+              }));
 
               if (newHp <= 0) {
                 scoreToAdd += getShipScore(ship);
@@ -4299,7 +4359,7 @@ explosions.forEach(explosion => {
     );
 
     // ---- Helper drone ----
-    if (helperActiveRef.current && helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
+    if (helperActiveRef.current && getHelperStats(getHelperLevel()).owned && helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
       const dw = 44;
       const dh = dw * (helperDroneImage.naturalHeight / helperDroneImage.naturalWidth);
       const bob = Math.sin(gameTime * 4) * 2;

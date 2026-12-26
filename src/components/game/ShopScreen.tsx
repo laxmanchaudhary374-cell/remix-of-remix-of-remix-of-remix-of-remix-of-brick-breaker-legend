@@ -3,6 +3,7 @@ import { X, ShoppingBag, Zap, AlertTriangle } from 'lucide-react';
 import { purchaseCoinPackage } from '@/utils/billing';
 import { showRewardedAd } from '@/utils/admob';
 import { setAdsRemoved } from '@/utils/admob';
+import { getHelperLevel, HELPER_UPGRADE_COSTS } from '@/utils/helperUpgrade';
 
 export interface ShopItem {
   id: string;
@@ -21,6 +22,7 @@ const SHOP_ITEMS: ShopItem[] = [
   { id: 'em_multi', name: 'Three-Ball', description: 'Multiplies all balls by 3', cost: 200, category: 'emergency', type: 'multi', emoji: '' },
   { id: 'em_laser', name: 'Laser Gun', description: 'Paddle auto-fires lasers for 10s', cost: 200, category: 'emergency', type: 'laser', emoji: '' },
   { id: 'em_helper', name: 'Helper Drone', description: 'A drone that fights for you for the whole level', cost: 300, category: 'emergency', type: 'helper', emoji: '' },
+  { id: 'em_helper_upgrade', name: 'Upgrade Helper Drone', description: 'More shots, faster, stronger', cost: HELPER_UPGRADE_COSTS[Math.min(2, getHelperLevel())], category: 'emergency', type: 'helper_upgrade', emoji: '' },
   // Standard Power-ups
   { id: 'pu_shield', name: 'Shield', description: 'Safety net for 10 seconds', cost: 80, category: 'powerup', type: 'shield', emoji: '' },
   { id: 'pu_fireball', name: 'Fireball', description: 'Ball destroys all bricks in one hit', cost: 120, category: 'powerup', type: 'fireball', emoji: '' },
@@ -212,28 +214,36 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
 
           {(activeTab === 'emergency' || activeTab === 'powerup') && (
             <div className="space-y-2">
-              {SHOP_ITEMS.filter(item => item.category === activeTab).map(item => (
-                <button
-                  key={item.id}
-                  onClick={() => onPurchase(item)}
-                  disabled={coins < item.cost}
-                  className="w-full flex items-center gap-3 p-3 rounded-xl transition-all active:scale-[0.98] disabled:opacity-50"
-                  style={{
-                    background: 'linear-gradient(145deg, rgba(28,48,67,0.96), rgba(7,17,30,0.98))',
-                    border: '1px solid rgba(90,205,240,0.38)',
-                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 3px 9px rgba(0,0,0,0.28)',
-                  }}
-                >
-                  <div className="flex-1 text-left">
-                    <div className="font-display text-sm font-bold text-white">{item.name}</div>
-                    <div className="text-xs text-gray-400">{item.description}</div>
-                  </div>
-                  <div className="flex items-center gap-1 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(255, 200, 0, 0.1)', border: '1px solid rgba(255, 200, 0, 0.3)' }}>
-                    <span className="text-xs">🪙</span>
-                    <span className="font-display text-sm font-bold" style={{ color: '#ffdd44' }}>{item.cost}</span>
-                  </div>
-                </button>
-              ))}
+              {SHOP_ITEMS.filter(item => item.category === activeTab).map(item => {
+                const cost = item.type === 'helper_upgrade'
+                  ? HELPER_UPGRADE_COSTS[Math.min(2, getHelperLevel())]
+                  : item.cost;
+                const purchaseItem = cost === item.cost ? item : { ...item, cost };
+                const maxedOut = item.type === 'helper_upgrade' && getHelperLevel() >= 3;
+
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onPurchase(purchaseItem)}
+                    disabled={coins < cost || maxedOut}
+                    className="w-full flex items-center gap-3 p-3 rounded-xl transition-all active:scale-[0.98] disabled:opacity-50"
+                    style={{
+                      background: 'linear-gradient(145deg, rgba(28,48,67,0.96), rgba(7,17,30,0.98))',
+                      border: '1px solid rgba(90,205,240,0.38)',
+                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 3px 9px rgba(0,0,0,0.28)',
+                    }}
+                  >
+                    <div className="flex-1 text-left">
+                      <div className="font-display text-sm font-bold text-white">{item.name}</div>
+                      <div className="text-xs text-gray-400">{item.description}</div>
+                    </div>
+                    <div className="flex items-center gap-1 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(255, 200, 0, 0.1)', border: '1px solid rgba(255, 200, 0, 0.3)' }}>
+                      <span className="text-xs">🪙</span>
+                      <span className="font-display text-sm font-bold" style={{ color: '#ffdd44' }}>{cost}</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

@@ -132,6 +132,12 @@ const LevelCompleteScreen: React.FC<LevelCompleteScreenProps> = ({
             value={gameState.score.toLocaleString()}
             color="#00ccff"
           />
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <span className="text-yellow-400 font-display text-sm">+20 LEVEL BONUS</span>
+            <span className="text-white font-display text-sm">
+              TOTAL COINS: {gameState.coins}
+            </span>
+          </div>
           <StatItem
             icon={<Zap className="w-4 h-4" style={{ color: '#ffcc00' }} />}
             label="Max Combo"
