@@ -82,7 +82,16 @@ interface HelperShot {
   id: string;
   x: number;
   y: number;
+  vx: number;
+  vy: number;
   speed: number;
+}
+
+interface Portal {
+  ax: number; ay: number;
+  bx: number; by: number;
+  radius: number;
+  cooldownUntil: number;
 }
 
 // Brick entrance animation: bricks fall in and settle before play starts
@@ -138,6 +147,11 @@ import droneBlackQuad from '@/assets/drone_black_quad.png';
 import droneBlueTri from '@/assets/drone_blue_tri.png';
 import droneBlueLens from '@/assets/drone_blue_lens.png';
 import dronePink from '@/assets/drone_pink.png';
+import rockFire from '@/assets/asteroid_fire.png';
+import rockMoss from '@/assets/asteroid_moss.png';
+import rockLava from '@/assets/asteroid_lava.png';
+import rockStone from '@/assets/asteroid_stone.png';
+import rockIce from '@/assets/asteroid_ice.png';
 import rockSilver from '@/assets/asteroid_silver.png';
 import rockBlue from '@/assets/asteroid_blue.png';
 import rockOrange from '@/assets/asteroid_orange.png';
@@ -178,6 +192,7 @@ const droneImages = DRONE_SPRITES.map((src) => {
   return img;
 });
 const ROCK_SPRITES = [
+  rockFire, rockMoss, rockLava, rockStone, rockIce,
   rockSilver, rockBlue, rockOrange, rockGreen, rockGold,
   rockDiamond, rockLavaBrown, rockLavaRed, rockA, rockB,
 ];
@@ -297,6 +312,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const helperActiveRef = useRef(false);
   const helperShotsRef = useRef<HelperShot[]>([]);
   const helperHitsRef = useRef<Map<string, number>>(new Map());
+  const portalRef = useRef<Portal | null>(null);
   const spawnRocks = useCallback(() => {
     const makeRock = (big: boolean, index: number) => {
       const r = big ? 27 : 17;
@@ -527,6 +543,18 @@ setBricks(newBricks);
         spawnRocks();
       } else {
         rocksRef.current = [];
+      }
+      if (gameState.level % 10 === 5 || gameState.level % 10 === 9) {
+        portalRef.current = {
+          ax: 80 + Math.random() * 40,
+          ay: 200 + Math.random() * 120,
+          bx: 280 + Math.random() * 40,
+          by: 200 + Math.random() * 120,
+          radius: 18,
+          cooldownUntil: 0,
+        };
+      } else {
+        portalRef.current = null;
       }
     planeSpawnedRef.current = false;
     alienSpawnedRef.current = false;
@@ -840,8 +868,14 @@ if (isShockRef.current) {
     if (brick.type === 'coin') {
             // Gold bricks release 1 coin when broken (reduced from 3)
       if (brick.color === 'gold') {
-        const coin = createCoin(brick.x + brick.width / 2, brick.y + brick.height / 2);
-        setCoins(prev => [...prev, coin]);
+        const cx = brick.x + brick.width / 2;
+        const cy = brick.y + brick.height / 2;
+        const coins = [
+          createCoin(cx - 12, cy),
+          createCoin(cx, cy),
+          createCoin(cx + 12, cy),
+        ];
+        setCoins(prev => [...prev, ...coins]);
       }
     }
     if (
@@ -2083,6 +2117,31 @@ setLasers(prevLasers => {
       }
     }
 
+    // Portals: ball entering A leaves from B (and the other way)
+    const portal = portalRef.current;
+    if (portal && gameTime >= portal.cooldownUntil) {
+      const tryTeleport = (ball: any) => {
+        const da = Math.hypot(ball.position.x - portal.ax, ball.position.y - portal.ay);
+        const db = Math.hypot(ball.position.x - portal.bx, ball.position.y - portal.by);
+
+        if (da < portal.radius + ball.radius) {
+          return { ...ball, position: { x: portal.bx + portal.radius + ball.radius + 2, y: portal.by } };
+        }
+        if (db < portal.radius + ball.radius) {
+          return { ...ball, position: { x: portal.ax + portal.radius + ball.radius + 2, y: portal.ay } };
+        }
+        return ball;
+      };
+
+      let teleported = false;
+      setBalls(prev => prev.map(b => {
+        const next = tryTeleport(b);
+        if (next !== b) teleported = true;
+        return next;
+      }));
+      if (teleported) portal.cooldownUntil = gameTime + 0.4;
+    }
+
     // Check brick collisions
     setBricks(prevBricks => {
       let scoreToAdd = 0;
@@ -2726,16 +2785,16 @@ explosions.forEach(explosion => {
                 const bx = shooter.x + shooter.width / 2;
         const by = shooter.y + shooter.height;
                 setAlienBullets(prev => [...prev,
-                    { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 100, vx: 0 },
-          { id: generateId(), x: bx - 4, y: by - 16, width: 8, height: 8, speed: 100, vx: 0 },
-          { id: generateId(), x: bx - 4, y: by - 32, width: 8, height: 8, speed: 100, vx: 0 },
+                    { id: generateId(), x: bx - 4, y: by, width: 8, height: 8, speed: 140 + getDifficultyTier(gameState.level) * 15, vx: 0 },
+          { id: generateId(), x: bx - 4, y: by - 16, width: 8, height: 8, speed: 140 + getDifficultyTier(gameState.level) * 15, vx: 0 },
+          { id: generateId(), x: bx - 4, y: by - 32, width: 8, height: 8, speed: 140 + getDifficultyTier(gameState.level) * 15, vx: 0 },
         ]);
       }
     }
     // Robot firing — ONE robot at a time, like the ships
     if (robotsRef.current.length > 0) {
       const interval = Math.max(2.5, 7 - getDifficultyTier(gameState.level) * 0.6);
-      const boltSpeed = 95 + getDifficultyTier(gameState.level) * 12;
+      const boltSpeed = 135 + getDifficultyTier(gameState.level) * 15;
 
       if (robotNextShotRef.current === 0) robotNextShotRef.current = gameTime + 1.5;
 
@@ -2763,7 +2822,7 @@ explosions.forEach(explosion => {
     // Drones fire one at a time
     if (dronesRef.current.length > 0) {
       const interval = Math.max(2.5, 7 - getDifficultyTier(gameState.level) * 0.6);
-      const boltSpeed = 100 + getDifficultyTier(gameState.level) * 12;
+      const boltSpeed = 140 + getDifficultyTier(gameState.level) * 15;
 
       if (droneNextShotRef.current === 0) droneNextShotRef.current = gameTime + 2;
 
@@ -2829,7 +2888,7 @@ explosions.forEach(explosion => {
     }
 
     // ---- Helper drone ----
-    const helperLevel = [3, 6, 8].includes(gameState.level % 10) || helperActiveRef.current;
+    const helperLevel = helperActiveRef.current;
     const tier = getDifficultyTier(gameState.level);
 
     if (helperLevel) {
@@ -2844,17 +2903,55 @@ explosions.forEach(explosion => {
 
       if (gameTime >= helperDroneRef.current.nextShot && !levelCompletingRef.current) {
         helperDroneRef.current.nextShot = gameTime + helperInterval;
+
+        const hx = helperDroneRef.current.x + 22;
+        const hy = helperDroneRef.current.y + 10;
+
+        let targetX = hx;
+        let targetY = hy - 100;
+        let bestDist = Infinity;
+
+        const consider = (tx: number, ty: number) => {
+          const d = (tx - hx) * (tx - hx) + (ty - hy) * (ty - hy);
+          if (d < bestDist) { bestDist = d; targetX = tx; targetY = ty; }
+        };
+
+        for (const s of alienShips) {
+          if (s.hp > 0) consider(s.x + s.width / 2, s.y + s.height / 2);
+        }
+        for (const r of robotsRef.current) {
+          consider(r.x + (r.big ? 30 : 20), r.y + (r.big ? 50 : 33));
+        }
+        for (const d of dronesRef.current) {
+          consider(d.x + 35, d.y + 35);
+        }
+
+        let vx = 0;
+        let vy = -1;
+        if (Number.isFinite(bestDist)) {
+          const dx = targetX - hx;
+          const dy = targetY - hy;
+          const len = Math.hypot(dx, dy) || 1;
+          vx = dx / len;
+          vy = dy / len;
+        }
+
+        const speed = 420;
         helperShotsRef.current = [
           ...helperShotsRef.current,
-          { id: generateId(), x: helperDroneRef.current.x + 22, y: helperDroneRef.current.y + 10, speed: 420 },
+          { id: generateId(), x: hx, y: hy, vx: vx * speed, vy: vy * speed, speed },
         ];
       }
     }
 
     if (helperShotsRef.current.length > 0) {
       helperShotsRef.current = helperShotsRef.current
-        .map(s => ({ ...s, y: s.y - s.speed * deltaTime }))
-        .filter(s => s.y > -20);
+        .map(s => ({
+          ...s,
+          x: s.x + (s.vx || 0) * deltaTime,
+          y: s.y + (s.vy ?? -s.speed) * deltaTime,
+        }))
+        .filter(s => s.y > -20 && s.x > -20 && s.x < GAME_WIDTH + 20);
 
       // Helper shots need more hits early, fewer later
       const hitsNeeded = Math.max(1, 4 - Math.floor(tier / 2));
@@ -4202,7 +4299,7 @@ explosions.forEach(explosion => {
     );
 
     // ---- Helper drone ----
-    if (([3, 6, 8].includes(gameState.level % 10) || helperActiveRef.current) && helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
+    if (helperActiveRef.current && helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
       const dw = 44;
       const dh = dw * (helperDroneImage.naturalHeight / helperDroneImage.naturalWidth);
       const bob = Math.sin(gameTime * 4) * 2;
@@ -4276,6 +4373,31 @@ explosions.forEach(explosion => {
         ctx.restore();
       }
     }  
+
+    const portal = portalRef.current;
+    if (portal) {
+      for (const [px, py, color] of [
+        [portal.ax, portal.ay, '#7b5cff'],
+        [portal.bx, portal.by, '#19e0ff'],
+      ] as Array<[number, number, string]>) {
+        ctx.save();
+        const g = ctx.createRadialGradient(px, py, 2, px, py, portal.radius + 6);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.35, color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, portal.radius + 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, portal.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
 
                 // Draw balls with premium 3D rendering
     balls.forEach(ball => {

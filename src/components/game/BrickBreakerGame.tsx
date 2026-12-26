@@ -365,6 +365,9 @@ useEffect(() => {
     
     // Ad moved to handleNextLevel so it shows BEFORE game starts
 
+    // Reward for finishing a level
+    setGameState(prev => ({ ...prev, coins: prev.coins + 20 }));
+
         if ((gameState.level === 10 || gameState.level === 20 || gameState.level === 30) && shouldShowRatePrompt(gameState.level)) {
       setTimeout(() => setShowRatePopup(true), 600);
     }

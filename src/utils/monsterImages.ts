@@ -63,8 +63,17 @@ export const MONSTER_ART: MonsterArt[] = [
   { name: 'CLAW TITAN', url: monsterCrab },
 ];
 
+const monsterIndexForLevel = (level: number): number => {
+  const slot = Math.floor(level / 10); // 1, 2, 3 … one monster level per slot
+  let h = (slot * 2654435761) >>> 0;   // deterministic hash → random-looking, stable per level
+  h ^= h >>> 15;
+  h = Math.imul(h, 2246822519) >>> 0;
+  h ^= h >>> 13;
+  return h % MONSTER_ART.length;
+};
+
 export const getMonsterArt = (level: number): MonsterArt =>
-  MONSTER_ART[(Math.floor(level / 10) - 1 + MONSTER_ART.length * 100) % MONSTER_ART.length];
+  MONSTER_ART[monsterIndexForLevel(level)];
 
 const cache = new Map<string, HTMLImageElement>();
 
