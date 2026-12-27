@@ -22,7 +22,7 @@ const SHOP_ITEMS: ShopItem[] = [
   { id: 'em_multi', name: 'Three-Ball', description: 'Multiplies all balls by 3', cost: 200, category: 'emergency', type: 'multi', emoji: '' },
   { id: 'em_laser', name: 'Laser Gun', description: 'Paddle auto-fires lasers for 10s', cost: 200, category: 'emergency', type: 'laser', emoji: '' },
   { id: 'em_helper', name: 'Helper Drone', description: 'A drone that fights for you for the whole level', cost: 300, category: 'emergency', type: 'helper', emoji: '' },
-  { id: 'em_helper_upgrade', name: 'Upgrade Helper Drone', description: 'More shots, faster, stronger', cost: HELPER_UPGRADE_COSTS[Math.min(2, getHelperLevel())], category: 'emergency', type: 'helper_upgrade', emoji: '' },
+  { id: 'em_helper_upgrade', name: 'Upgrade Helper Drone', description: 'More shots, faster, stronger', cost: HELPER_UPGRADE_COSTS[Math.min(5, getHelperLevel())], category: 'emergency', type: 'helper_upgrade', emoji: '' },
   // Standard Power-ups
   { id: 'pu_shield', name: 'Shield', description: 'Safety net for 10 seconds', cost: 80, category: 'powerup', type: 'shield', emoji: '' },
   { id: 'pu_fireball', name: 'Fireball', description: 'Ball destroys all bricks in one hit', cost: 120, category: 'powerup', type: 'fireball', emoji: '' },
@@ -215,11 +215,11 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
           {(activeTab === 'emergency' || activeTab === 'powerup') && (
             <div className="space-y-2">
               {SHOP_ITEMS.filter(item => item.category === activeTab).map(item => {
-                const cost = item.type === 'helper_upgrade'
-                  ? HELPER_UPGRADE_COSTS[Math.min(2, getHelperLevel())]
+                                const cost = item.type === 'helper_upgrade'
+                  ? HELPER_UPGRADE_COSTS[Math.min(5, getHelperLevel())]
                   : item.cost;
                 const purchaseItem = cost === item.cost ? item : { ...item, cost };
-                const maxedOut = item.type === 'helper_upgrade' && getHelperLevel() >= 3;
+                                const maxedOut = item.type === 'helper_upgrade' && getHelperLevel() >= 6;
 
                 return (
                   <button
