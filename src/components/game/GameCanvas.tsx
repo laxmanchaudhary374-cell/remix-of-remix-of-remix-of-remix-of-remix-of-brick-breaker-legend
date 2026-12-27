@@ -545,18 +545,23 @@ setBricks(newBricks);
       } else {
         rocksRef.current = [];
       }
-      if ([1, 5, 7, 9].includes(gameState.level % 10)) {
-        portalRef.current = {
-          ax: 80 + Math.random() * 40,
-          ay: 200 + Math.random() * 120,
-          bx: 280 + Math.random() * 40,
-          by: 200 + Math.random() * 120,
-          radius: 18,
-          cooldownUntil: 0,
-        };
+            if ([1, 5, 7, 9].includes(gameState.level % 10)) {
+        const radius = 18;
+        const margin = 40;
+        let ax = 0, ay = 0, bx = 0, by = 0;
+
+        for (let attempt = 0; attempt < 20; attempt++) {
+          ax = margin + Math.random() * (GAME_WIDTH - margin * 2);
+          ay = 150 + Math.random() * 250;
+          bx = margin + Math.random() * (GAME_WIDTH - margin * 2);
+          by = 150 + Math.random() * 250;
+          if (Math.hypot(bx - ax, by - ay) > 160) break;
+        }
+
+        portalRef.current = { ax, ay, bx, by, radius, cooldownUntil: 0 };
       } else {
         portalRef.current = null;
-      }
+            }
     planeSpawnedRef.current = false;
     alienSpawnedRef.current = false;
     robotsRef.current = [];
@@ -1491,7 +1496,6 @@ if (
             },
           ]);
           createParticles(mouthX, mouthY, 'hsl(20, 100%, 55%)', 10);
-          audioManager.playMonsterRoar?.();
         }
       }
     }
@@ -2300,7 +2304,7 @@ explosions.forEach(explosion => {
             
             if (distance < ball.radius + 12) {
                             // Reduced coin value from coin.value to 1
-              if(Math.random() < 0.05) { setGameState(prev => ({ ...prev, coins: prev.coins + 1 })); }
+                            setGameState(prev => ({ ...prev, coins: prev.coins + 1 }));
               createParticles(coin.x, coin.y, 'hsl(45, 100%, 55%)', 10);
               audioManager.playCoinCollect();
               return { ...coin, collected: true };
@@ -2565,7 +2569,7 @@ explosions.forEach(explosion => {
           coin.x - 10 < paddle.x + paddle.width
         ) {
                     // Reduced coin value from coin.value to 1
-          if(Math.random() < 0.05) { setGameState(prev => ({ ...prev, coins: prev.coins + 1 })); }
+                    setGameState(prev => ({ ...prev, coins: prev.coins + 1 }));
           createParticles(coin.x, coin.y, 'hsl(45, 100%, 55%)', 8);
           audioManager.playCoinCollect();
           return false;
