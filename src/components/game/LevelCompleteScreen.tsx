@@ -150,12 +150,6 @@ const LevelCompleteScreen: React.FC<LevelCompleteScreenProps> = ({
               <span className="text-sm" style={{ color: '#8899bb' }}>Lives Left</span>
               <span className="font-display font-bold text-white">{gameState.lives}</span>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm" style={{ color: '#8899bb' }}>Coins</span>
-              <span className="font-display font-bold" style={{ color: '#ffcc00' }}>
-                +{gameState.coins}
-              </span>
-            </div>
           </div>
         </div>
 
