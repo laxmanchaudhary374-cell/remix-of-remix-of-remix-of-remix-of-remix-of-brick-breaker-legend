@@ -132,24 +132,31 @@ const LevelCompleteScreen: React.FC<LevelCompleteScreenProps> = ({
             value={gameState.score.toLocaleString()}
             color="#00ccff"
           />
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <span className="text-yellow-400 font-display text-sm">+20 LEVEL BONUS</span>
-            <span className="text-white font-display text-sm">
-              TOTAL COINS: {gameState.coins}
-            </span>
-          </div>
           <StatItem
             icon={<Zap className="w-4 h-4" style={{ color: '#ffcc00' }} />}
             label="Max Combo"
             value={`${gameState.maxCombo || 0}x`}
             color="#ffcc00"
           />
-          <StatItem
-            icon={<Star className="w-4 h-4" style={{ color: '#cc33aa' }} />}
-            label="Lives Left"
-            value={gameState.lives}
-            color="#cc33aa"
-          />
+          <div
+            className="flex items-center justify-between px-4 py-2 rounded-lg"
+            style={{
+              background: 'rgba(20, 30, 55, 0.7)',
+              border: '1px solid rgba(120, 160, 255, 0.35)',
+            }}
+          >
+            <div className="flex items-center gap-2">
+              <Star className="w-4 h-4" style={{ color: '#cc33aa' }} />
+              <span className="text-sm" style={{ color: '#8899bb' }}>Lives Left</span>
+              <span className="font-display font-bold text-white">{gameState.lives}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm" style={{ color: '#8899bb' }}>Coins</span>
+              <span className="font-display font-bold" style={{ color: '#ffcc00' }}>
+                +{gameState.coins}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Buttons */}

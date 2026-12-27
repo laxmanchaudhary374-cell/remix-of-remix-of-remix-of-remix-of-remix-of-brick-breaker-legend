@@ -545,7 +545,7 @@ setBricks(newBricks);
       } else {
         rocksRef.current = [];
       }
-      if (gameState.level % 10 === 5 || gameState.level % 10 === 9) {
+      if ([1, 5, 7, 9].includes(gameState.level % 10)) {
         portalRef.current = {
           ax: 80 + Math.random() * 40,
           ay: 200 + Math.random() * 120,
@@ -867,14 +867,14 @@ if (isShockRef.current) {
     }
     
     if (brick.type === 'coin') {
-            // Gold bricks release 1 coin when broken (reduced from 3)
       if (brick.color === 'gold') {
-        const cx = brick.x + brick.width / 2;
-        const cy = brick.y + brick.height / 2;
+        const px = paddleRef.current.x + paddleRef.current.width / 2;
+        const py = paddleRef.current.y - 40;
+
         const coins = [
-          createCoin(cx - 12, cy),
-          createCoin(cx, cy),
-          createCoin(cx + 12, cy),
+          createCoin(px - 30, py),
+          createCoin(px, py - 10),
+          createCoin(px + 30, py),
         ];
         setCoins(prev => [...prev, ...coins]);
       }
@@ -2913,7 +2913,7 @@ explosions.forEach(explosion => {
 
     // ---- Helper drone ----
     const helperStats = getHelperStats(getHelperLevel());
-    const helperLevel = helperActiveRef.current && helperStats.owned;
+    const helperLevel = helperActiveRef.current;
     const tier = getDifficultyTier(gameState.level);
 
     if (helperLevel) {
@@ -4359,7 +4359,7 @@ explosions.forEach(explosion => {
     );
 
     // ---- Helper drone ----
-    if (helperActiveRef.current && getHelperStats(getHelperLevel()).owned && helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
+    if (helperActiveRef.current && helperDroneImage.complete && helperDroneImage.naturalWidth > 0) {
       const dw = 44;
       const dh = dw * (helperDroneImage.naturalHeight / helperDroneImage.naturalWidth);
       const bob = Math.sin(gameTime * 4) * 2;
