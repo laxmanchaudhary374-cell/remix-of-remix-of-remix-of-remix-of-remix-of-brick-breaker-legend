@@ -28,6 +28,7 @@ import {
     applyRowColors,
 } from '@/utils/gameUtils';
 import { drawPremiumBrick, drawPremiumPaddle, drawPremiumBall } from '@/utils/brickRenderer';
+import { drawBulletSprite } from '@/utils/bulletRenderer';
 import { drawRescueCage } from '@/RescueCage';
 import {
   isMonsterLevel, getMonsterName, getMonsterSpeed,
@@ -4075,35 +4076,8 @@ explosions.forEach(explosion => {
       ctx.shadowBlur = 0;
     });
 
-    // Premium cyan energy laser bolts
     lasers.forEach(laser => {
-      const theme = getBulletTheme(gameState.level);
-      const boltX = laser.x;
-      const boltY = laser.y;
-
-      ctx.save();
-
-      const trail = ctx.createLinearGradient(boltX, boltY + 20, boltX, boltY - 4);
-      trail.addColorStop(0, 'rgba(0,0,0,0)');
-      trail.addColorStop(1, theme.glow);
-
-      ctx.globalAlpha = 0.7;
-      ctx.fillStyle = trail;
-      ctx.fillRect(boltX - 1.5, boltY - 4, 3, 24);
-      ctx.globalAlpha = 1;
-
-      ctx.shadowColor = theme.glow;
-      ctx.shadowBlur = 12;
-      ctx.fillStyle = theme.mid;
-      ctx.fillRect(boltX - 1.5, boltY - 4, 3, 14);
-      ctx.shadowBlur = 4;
-      ctx.fillStyle = theme.core;
-      ctx.fillRect(boltX - 0.5, boltY - 3, 1, 11);
-      ctx.beginPath();
-      ctx.arc(boltX, boltY - 4, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
+      drawBulletSprite(ctx, laser.x, laser.y + 3, 8, 23, 'paddle');
     });
 
     // Draw power-ups with icons
@@ -4327,96 +4301,24 @@ explosions.forEach(explosion => {
           }
         }
 
-      // ---- Draw alien bullets (fireballs) ----
+    // Cached HD bullets for ships, robots and drones
     for (const bullet of alienBullets) {
-      if ((bullet as any).kind === 'robot') {
-        const theme = getBulletTheme(gameState.level);
-        const bx = bullet.x + bullet.width / 2;
-        const by = bullet.y;
+      const kind =
+        (bullet as any).kind === 'robot' ? 'robot' :
+        (bullet as any).kind === 'drone' ? 'drone' :
+        'ship';
 
-        ctx.save();
-        ctx.shadowColor = theme.glow;
-        ctx.shadowBlur = 12;
+      const width = Math.max(12, (bullet.width || 8) * 1.6);
+      const height = Math.max(22, (bullet.height || 8) * 1.7);
 
-        ctx.fillStyle = theme.mid;
-        ctx.beginPath();
-        ctx.roundRect(bx - 4, by - 2, 8, 18, 4);
-        ctx.fill();
-
-        ctx.shadowBlur = 4;
-        ctx.fillStyle = theme.core;
-        ctx.beginPath();
-        ctx.roundRect(bx - 1.6, by + 1, 3.2, 11, 1.6);
-        ctx.fill();
-
-        ctx.restore();
-        continue;
-      }
-
-      if (bullet.kind === 'drone') {
-        const theme = getBulletTheme(gameState.level);
-        const bx = bullet.x + bullet.width / 2;
-        const by = bullet.y;
-
-        ctx.save();
-        ctx.shadowColor = theme.glow;
-        ctx.shadowBlur = 12;
-
-        ctx.fillStyle = theme.mid;
-        ctx.beginPath();
-        ctx.moveTo(bx, by + 20);
-        ctx.lineTo(bx - 6, by);
-        ctx.lineTo(bx, by + 5);
-        ctx.lineTo(bx + 6, by);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.shadowBlur = 4;
-        ctx.fillStyle = theme.core;
-        ctx.beginPath();
-        ctx.moveTo(bx, by + 15);
-        ctx.lineTo(bx - 2.5, by + 3);
-        ctx.lineTo(bx + 2.5, by + 3);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.restore();
-        continue;
-      }
-
-      const theme = getBulletTheme(gameState.level);
-      const bx = bullet.x + (bullet.width || 8) / 2;
-      const by = bullet.y + (bullet.height || 8) / 2;
-      const r = Math.max(bullet.width, bullet.height) * 0.7;
-
-      ctx.save();
-
-      const halo = ctx.createRadialGradient(bx, by, r * 0.15, bx, by, r * 2.1);
-      halo.addColorStop(0, theme.core);
-      halo.addColorStop(0.4, theme.mid);
-      halo.addColorStop(1, 'rgba(0,0,0,0)');
-
-      ctx.globalAlpha = 0.85;
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(bx, by, r * 2.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      ctx.shadowColor = theme.glow;
-      ctx.shadowBlur = 14;
-      ctx.fillStyle = theme.mid;
-      ctx.beginPath();
-      ctx.arc(bx, by, r, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.shadowBlur = 4;
-      ctx.fillStyle = theme.core;
-      ctx.beginPath();
-      ctx.arc(bx, by, r * 0.48, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
+      drawBulletSprite(
+        ctx,
+        bullet.x + (bullet.width || 8) / 2,
+        bullet.y + (bullet.height || 8) / 2,
+        width,
+        height,
+        kind,
+      );
     }
     
     drawPremiumPaddle(
@@ -4442,14 +4344,9 @@ explosions.forEach(explosion => {
       ctx.drawImage(helperDroneImage, helperDroneRef.current.x, helperDroneRef.current.y + bob, dw, dh);
       ctx.restore();
 
-      ctx.save();
-      ctx.shadowColor = '#5fe4ff';
-      ctx.shadowBlur = 8;
-      ctx.fillStyle = '#d9fbff';
       for (const shot of helperShotsRef.current) {
-        ctx.fillRect(shot.x - 1.5, shot.y, 3, 10);
+        drawBulletSprite(ctx, shot.x, shot.y + 5, 7, 18, 'helper');
       }
-      ctx.restore();
     }
 
                 // Draw the fixed-length aiming arrow from the stationary ball.

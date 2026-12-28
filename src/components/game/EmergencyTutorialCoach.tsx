@@ -71,7 +71,7 @@ const EmergencyTutorialCoach: React.FC<Props> = ({ coins, cost, onDismiss }) => 
         }}
       >
         <div className="font-display text-[11px] mb-1" style={{ color: 'hsl(180,100%,65%)' }}>
-          EMERGENCY POWER-UP
+          HELP POWER-UP
         </div>
         <p className="text-white/85 text-[11px] leading-snug">
           Tap here to buy one during a level.

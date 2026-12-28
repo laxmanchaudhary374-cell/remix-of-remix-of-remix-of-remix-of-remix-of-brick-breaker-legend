@@ -97,7 +97,7 @@ const LevelCompleteScreen: React.FC<LevelCompleteScreenProps> = ({
             <h2 className="font-display text-3xl font-black mb-1"
               style={{ color: '#ffcc00', textShadow: '0 0 20px rgba(255, 200, 0, 0.5)' }}
             >
-              VICTORY!
+              YOU WIN!
             </h2>
             <p className="text-sm mb-4" style={{ color: '#6688aa' }}>
               All {getTotalLevels()} levels completed!
@@ -116,7 +116,7 @@ const LevelCompleteScreen: React.FC<LevelCompleteScreenProps> = ({
               LEVEL {gameState.level}
             </h2>
             <p className="text-sm mb-4" style={{ color: '#6688aa' }}>
-              COMPLETE
+              LEVEL CLEAR
             </p>
           </>
         )}

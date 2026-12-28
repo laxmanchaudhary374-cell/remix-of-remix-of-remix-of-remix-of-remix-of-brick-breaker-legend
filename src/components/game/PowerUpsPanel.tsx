@@ -25,7 +25,7 @@ const PowerUpsPanel: React.FC<PowerUpsPanelProps> = ({ coins, onPurchase }) => {
     {
       id: 'shock' as const,
       name: 'Shock',
-      description: 'Chain lightning destroys nearby bricks',
+      description: 'Lightning breaks many bricks',
       icon: Zap,
       cost: POWER_UP_COSTS.shock,
       color: '#ffcc00',
@@ -43,7 +43,7 @@ const PowerUpsPanel: React.FC<PowerUpsPanelProps> = ({ coins, onPurchase }) => {
   return (
     <div className="w-full max-w-md mx-auto p-4">
       <h3 className="font-display text-lg text-center mb-4" style={{ color: '#00ccff', textShadow: '0 0 10px rgba(0,200,255,0.4)' }}>
-        POWER-UPS SHOP
+        BOOSTER SHOP
       </h3>
       
       <div className="flex flex-col gap-3">
