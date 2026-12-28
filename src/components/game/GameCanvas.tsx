@@ -106,9 +106,47 @@ const BULLET_THEMES = [
   { core: '#efe6ff', mid: '#6b2dff', glow: '#9b5cff' },
 ];
 const getBulletTheme = (level: number) =>
-  BULLET_THEMES[Math.floor(level / 100) % BULLET_THEMES.length];
+  BULLET_THEMES[Math.max(0, level - 1) % BULLET_THEMES.length];
 
 const getDifficultyTier = (level: number) => Math.floor((level - 1) / 25);
+
+const filterBricksByMonsterShape = (bricks: Brick[], img: HTMLImageElement): Brick[] => {
+  if (!img.complete || img.naturalWidth === 0) return bricks;
+
+  const off = document.createElement('canvas');
+  off.width = img.naturalWidth;
+  off.height = img.naturalHeight;
+  const c = off.getContext('2d');
+  if (!c) return bricks;
+
+  c.drawImage(img, 0, 0);
+  let data: Uint8ClampedArray;
+  try {
+    data = c.getImageData(0, 0, off.width, off.height).data;
+  } catch {
+    return bricks;
+  }
+
+  const cw = off.width / MONSTER_COLS;
+  const ch = off.height / MONSTER_ROWS;
+
+  return bricks.filter(b => {
+    const col = Math.round((b.x - MONSTER_START_X) / MONSTER_BRICK_WIDTH);
+    const row = Math.round((b.y - MONSTER_START_Y) / MONSTER_BRICK_HEIGHT);
+    if (col < 0 || row < 0 || col >= MONSTER_COLS || row >= MONSTER_ROWS) return true;
+
+    let opaque = 0;
+    for (let sy = 0; sy < 4; sy++) {
+      for (let sx = 0; sx < 4; sx++) {
+        const px = Math.floor((col + (sx + 0.5) / 4) * cw);
+        const py = Math.floor((row + (sy + 0.5) / 4) * ch);
+        const a = data[(py * off.width + px) * 4 + 3];
+        if (a > 40) opaque++;
+      }
+    }
+    return opaque / 16 > 0.35;
+  });
+};
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 const LOW_RAM = isLowRamDevice();
 
@@ -587,8 +625,18 @@ setBricks(newBricks);
     levelHadBricksRef.current = false;
         alienWaveRef.current = 0;
     alienNextWaveRef.current = 0;
-    // Monster level setup
+        // Monster level setup
     if (isMonsterLevel(gameState.level)) {
+      // Keep only bricks that sit on the monster artwork → the boss has a shape
+      const mImg = getMonsterImage(gameState.level);
+      const shaped = filterBricksByMonsterShape(newBricks, mImg);
+      if (shaped.length > 0) {
+        newBricks.length = 0;
+        newBricks.push(...shaped);
+        bricksRef.current = newBricks;
+        setBricks(newBricks);
+      }
+
       const totalHp = newBricks.reduce((sum, b) => sum + b.maxHits, 0);
       monsterTotalHpRef.current = totalHp;
       monsterDirRef.current = 1;
@@ -1978,7 +2026,8 @@ setLasers(prevLasers => {
           const ny = dist === 0 ? 0 : dy / dist;
           const speed = Math.hypot(ball.velocity.dx, ball.velocity.dy);
 
-          createParticles(ball.position.x, ball.position.y, '#c9a27a', 5);
+                    createParticles(ball.position.x, ball.position.y, '#c9a27a', 5);
+          audioManager.playStoneHit();
 
           ball = {
             ...ball,
@@ -2037,7 +2086,8 @@ setLasers(prevLasers => {
           drone.lastHit = gameTime;
           drone.hitFlash = 1;
 
-          createParticles(cx, cy, '#9be7ff', 5);
+                    createParticles(cx, cy, '#9be7ff', 5);
+          audioManager.playMetalHit();
 
           if (drone.hp <= 0) {
             createParticles(cx, cy, '#ff8a3d', 12);
@@ -2095,7 +2145,8 @@ setLasers(prevLasers => {
           robot.lastHit = gameTime;
           robot.hitFlash = 1;
 
-          createParticles(cx, cy, '#ffd166', 5);
+                    createParticles(cx, cy, '#ffd166', 5);
+          audioManager.playMetalHit();
 
           if (robot.hp <= 0) {
             createParticles(cx, cy, '#ff8a3d', 12);
@@ -2140,7 +2191,13 @@ setLasers(prevLasers => {
     }
 
     // Portals: ball entering A leaves from B (and the other way)
-    const portal = portalRef.current;
+        const portal = portalRef.current;
+    if (portal && gameState.level % 10 === 7) {
+      portal.ax += Math.sin(gameTime * 0.7) * 0.35;
+      portal.ay += Math.cos(gameTime * 0.5) * 0.25;
+      portal.bx += Math.cos(gameTime * 0.6) * 0.35;
+      portal.by += Math.sin(gameTime * 0.8) * 0.25;
+    }
     if (portal && gameTime >= portal.cooldownUntil) {
       const tryTeleport = (ball: any) => {
         const da = Math.hypot(ball.position.x - portal.ax, ball.position.y - portal.ay);
@@ -3171,7 +3228,8 @@ explosions.forEach(explosion => {
               // ignore repeat hits from the same ball while it is inside the ship
               if (ship.lastHit && gameTime - ship.lastHit < 0.35) return ship;
 
-              const newHp = ship.hp - (isFireball ? 2 : 1);
+                            const newHp = ship.hp - (isFireball ? 2 : 1);
+              audioManager.playMetalHit();
 
               // bounce the ball away, like hitting a brick
               setBalls(prev => prev.map(b => {
