@@ -5,6 +5,22 @@ import { showRewardedAd } from '@/utils/admob';
 import { setAdsRemoved } from '@/utils/admob';
 import { getHelperLevel, HELPER_UPGRADE_COSTS } from '@/utils/helperUpgrade';
 
+const SHOP_COLORS: Record<string, { bg: string; border: string }> = {
+  auto:           { bg: 'rgba(0,120,180,0.18)',  border: 'rgba(0,190,255,0.55)' },
+  shock:          { bg: 'rgba(150,110,0,0.18)',  border: 'rgba(255,200,60,0.55)' },
+  multi:          { bg: 'rgba(140,40,160,0.18)', border: 'rgba(220,110,255,0.55)' },
+  laser:          { bg: 'rgba(160,30,30,0.18)',  border: 'rgba(255,90,90,0.55)' },
+  helper:         { bg: 'rgba(20,120,90,0.18)',  border: 'rgba(60,220,160,0.55)' },
+  helper_upgrade: { bg: 'rgba(60,60,160,0.18)',  border: 'rgba(120,140,255,0.55)' },
+  shield:         { bg: 'rgba(0,100,140,0.18)',  border: 'rgba(0,200,255,0.55)' },
+  fireball:       { bg: 'rgba(170,60,0,0.18)',   border: 'rgba(255,120,40,0.55)' },
+  multiball:      { bg: 'rgba(150,30,110,0.18)', border: 'rgba(255,90,200,0.55)' },
+  extralife:      { bg: 'rgba(20,130,50,0.18)',  border: 'rgba(70,230,120,0.55)' },
+  magnet:         { bg: 'rgba(90,40,160,0.18)',  border: 'rgba(170,110,255,0.55)' },
+  widen:          { bg: 'rgba(0,110,110,0.18)',  border: 'rgba(0,220,220,0.55)' },
+  sevenball:      { bg: 'rgba(120,40,180,0.18)', border: 'rgba(200,120,255,0.55)' },
+};
+
 export interface ShopItem {
   id: string;
   name: string;
@@ -17,12 +33,12 @@ export interface ShopItem {
 
 const SHOP_ITEMS: ShopItem[] = [
   // Emergency Power-ups (increment emergency counts)
-  { id: 'em_auto', name: 'Auto Paddle', description: 'Paddle moves automatically for 10s', cost: 100, category: 'emergency', type: 'auto', emoji: '' },
-  { id: 'em_shock', name: 'Electric Shock', description: 'Chain lightning destroys bricks', cost: 150, category: 'emergency', type: 'shock', emoji: '' },
-  { id: 'em_multi', name: 'Three-Ball', description: 'Multiplies all balls by 3', cost: 200, category: 'emergency', type: 'multi', emoji: '' },
-  { id: 'em_laser', name: 'Laser Gun', description: 'Paddle auto-fires lasers for 10s', cost: 200, category: 'emergency', type: 'laser', emoji: '' },
-  { id: 'em_helper', name: 'Helper Drone', description: 'A drone that fights for you for the whole level', cost: 300, category: 'emergency', type: 'helper', emoji: '' },
-  { id: 'em_helper_upgrade', name: 'Upgrade Helper Drone', description: 'More shots, faster, stronger', cost: HELPER_UPGRADE_COSTS[Math.min(5, getHelperLevel())], category: 'emergency', type: 'helper_upgrade', emoji: '' },
+  { id: 'em_auto', name: 'Auto Paddle', description: 'Paddle moves by itself for 10 seconds', cost: 100, category: 'emergency', type: 'auto', emoji: '' },
+  { id: 'em_shock', name: 'Electric Shock', description: 'Lightning breaks many bricks', cost: 150, category: 'emergency', type: 'shock', emoji: '' },
+  { id: 'em_multi', name: 'Three-Ball', description: 'Three balls at once', cost: 200, category: 'emergency', type: 'multi', emoji: '' },
+  { id: 'em_laser', name: 'Laser Gun', description: 'Shoots lasers for 10 seconds', cost: 200, category: 'emergency', type: 'laser', emoji: '' },
+  { id: 'em_helper', name: 'Helper Drone', description: 'A small drone that shoots for you', cost: 300, category: 'emergency', type: 'helper', emoji: '' },
+  { id: 'em_helper_upgrade', name: 'Upgrade Helper Drone', description: 'Shoots more and faster', cost: HELPER_UPGRADE_COSTS[Math.min(5, getHelperLevel())], category: 'emergency', type: 'helper_upgrade', emoji: '' },
   // Standard Power-ups
   { id: 'pu_shield', name: 'Shield', description: 'Safety net for 10 seconds', cost: 80, category: 'powerup', type: 'shield', emoji: '' },
   { id: 'pu_fireball', name: 'Fireball', description: 'Ball destroys all bricks in one hit', cost: 120, category: 'powerup', type: 'fireball', emoji: '' },
@@ -80,8 +96,8 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
   };
 
   const tabs = [
-    { id: 'emergency' as const, label: 'EMERGENCY', icon: <AlertTriangle className="w-3.5 h-3.5" style={{ color: '#ff4444' }} /> },
-    { id: 'powerup' as const, label: 'POWER-UPS', icon: <Zap className="w-3.5 h-3.5" style={{ color: '#ffdd44' }} /> },
+    { id: 'emergency' as const, label: 'HELP', icon: <AlertTriangle className="w-3.5 h-3.5" style={{ color: '#ff4444' }} /> },
+    { id: 'powerup' as const, label: 'BOOSTERS', icon: <Zap className="w-3.5 h-3.5" style={{ color: '#ffdd44' }} /> },
     { id: 'coins' as const, label: 'COINS', icon: <span className="text-sm">🪙</span> },
   ];
 
@@ -228,8 +244,8 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
                     disabled={coins < cost || maxedOut}
                     className="w-full flex items-center gap-3 p-3 rounded-xl transition-all active:scale-[0.98] disabled:opacity-50"
                     style={{
-                      background: 'linear-gradient(145deg, rgba(28,48,67,0.96), rgba(7,17,30,0.98))',
-                      border: '1px solid rgba(90,205,240,0.38)',
+                      background: (SHOP_COLORS[item.type]?.bg ?? 'rgba(28,48,67,0.96)'),
+                      border: '1px solid ' + (SHOP_COLORS[item.type]?.border ?? 'rgba(90,205,240,0.38)'),
                       boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 3px 9px rgba(0,0,0,0.28)',
                     }}
                   >

@@ -545,23 +545,27 @@ setBricks(newBricks);
       } else {
         rocksRef.current = [];
       }
-            if ([1, 5, 7, 9].includes(gameState.level % 10)) {
-        const radius = 18;
-        const margin = 40;
-        let ax = 0, ay = 0, bx = 0, by = 0;
+      if ([1, 5, 7, 9].includes(gameState.level % 10)) {
+        const spots = [
+          { x: 70, y: 150 }, { x: GAME_WIDTH - 70, y: 150 },
+          { x: 70, y: 250 }, { x: GAME_WIDTH - 70, y: 250 },
+          { x: 70, y: 350 }, { x: GAME_WIDTH - 70, y: 350 },
+        ];
+        const first = Math.floor(Math.random() * spots.length);
+        const far = spots.filter((s, i) => i !== first && Math.hypot(s.x - spots[first].x, s.y - spots[first].y) > 200);
+        const second = far[Math.floor(Math.random() * far.length)] ?? spots[(first + 3) % spots.length];
 
-        for (let attempt = 0; attempt < 20; attempt++) {
-          ax = margin + Math.random() * (GAME_WIDTH - margin * 2);
-          ay = 150 + Math.random() * 250;
-          bx = margin + Math.random() * (GAME_WIDTH - margin * 2);
-          by = 150 + Math.random() * 250;
-          if (Math.hypot(bx - ax, by - ay) > 160) break;
-        }
-
-        portalRef.current = { ax, ay, bx, by, radius, cooldownUntil: 0 };
+        portalRef.current = {
+          ax: spots[first].x,
+          ay: spots[first].y,
+          bx: second.x,
+          by: second.y,
+          radius: 18,
+          cooldownUntil: 0,
+        };
       } else {
         portalRef.current = null;
-            }
+      }
     planeSpawnedRef.current = false;
     alienSpawnedRef.current = false;
     robotsRef.current = [];
@@ -890,7 +894,14 @@ if (isShockRef.current) {
       brick.type !== 'coin' &&
       Math.random() < 0.75
     ) {
-      const powerUp = createPowerUp(brick.x + brick.width / 2, brick.y + brick.height);
+      let powerUp = createPowerUp(brick.x + brick.width / 2, brick.y + brick.height);
+
+      if (powerUp.type === 'helper' && (helperActiveRef.current || getHelperStats(getHelperLevel()).owned)) {
+
+        powerUp = { ...powerUp, type: 'multiball' };
+
+      }
+
       powerUpsDroppedThisLevelRef.current += 1;
       setPowerUps(prev => [...prev, powerUp]);
       setLastPowerUpTime(gameTimeRef.current);
@@ -2135,17 +2146,23 @@ setLasers(prevLasers => {
         const db = Math.hypot(ball.position.x - portal.bx, ball.position.y - portal.by);
 
         if (da < portal.radius + ball.radius) {
+          const nx = portal.bx + portal.radius + ball.radius + 2;
+          const ny = portal.by;
           return {
             ...ball,
-            position: { x: portal.bx + portal.radius + ball.radius + 2, y: portal.by },
+            position: { x: nx, y: ny },
             velocity: { dx: -ball.velocity.dx, dy: -ball.velocity.dy },
+            history: [{ x: nx, y: ny }],
           };
         }
         if (db < portal.radius + ball.radius) {
+          const nx = portal.ax + portal.radius + ball.radius + 2;
+          const ny = portal.ay;
           return {
             ...ball,
-            position: { x: portal.ax + portal.radius + ball.radius + 2, y: portal.ay },
+            position: { x: nx, y: ny },
             velocity: { dx: -ball.velocity.dx, dy: -ball.velocity.dy },
+            history: [{ x: nx, y: ny }],
           };
         }
         return ball;
@@ -2957,6 +2974,9 @@ explosions.forEach(explosion => {
         for (const rock of rocksRef.current) {
           consider(rock.x, rock.y);
         }
+        if (cageRef.current && !cageRef.current.freed) {
+          consider(cageRef.current.x + cageRef.current.size / 2, cageRef.current.y + cageRef.current.size / 2);
+        }
 
         for (const brick of bricksRef.current) {
           if (!brick.destroyed) consider(brick.x + brick.width / 2, brick.y + brick.height / 2);
@@ -3061,6 +3081,55 @@ explosions.forEach(explosion => {
             }
           }
         }
+
+        // 1b) asteroids
+        if (!consumed) {
+          for (const rock of rocksRef.current) {
+            const dx = shot.x - rock.x;
+            const dy = shot.y - rock.y;
+            if (dx * dx + dy * dy <= rock.r * rock.r) {
+              const n = (helperHitsRef.current.get(rock.id) ?? 0) + 1;
+              createParticles(shot.x, shot.y, '#7fe6ff', 3);
+              if (n >= hitsNeeded) {
+                helperHitsRef.current.delete(rock.id);
+                createParticles(rock.x, rock.y, '#8a6b4f', 10);
+                rocksRef.current = rocksRef.current.filter(r => r.id !== rock.id);
+              } else {
+                helperHitsRef.current.set(rock.id, n);
+              }
+              consumed = true;
+              break;
+            }
+          }
+        }
+
+
+
+        // 1c) cage
+        if (!consumed && cageRef.current && !cageRef.current.freed) {
+          const cg = cageRef.current;
+          if (shot.x >= cg.x && shot.x <= cg.x + cg.size && shot.y >= cg.y && shot.y <= cg.y + cg.size * 1.3) {
+            const n = (helperHitsRef.current.get('cage') ?? 0) + 1;
+            createParticles(shot.x, shot.y, '#7fe6ff', 3);
+            if (n >= hitsNeeded) {
+              helperHitsRef.current.delete('cage');
+              const hp = cg.hp - 1;
+              if (hp <= 0) {
+                setCage({ ...cg, hp: 0, freed: true, freedAt: gameTime });
+                createParticles(cg.x + cg.size / 2, cg.y + cg.size / 2, '#66ff88', 24);
+                audioManager.playMonkeyHappy();
+                setGameState(prev => ({ ...prev, coins: prev.coins + 10 }));
+              } else {
+                setCage({ ...cg, hp });
+              }
+            } else {
+              helperHitsRef.current.set('cage', n);
+            }
+            consumed = true;
+          }
+        }
+
+
 
         // 2) otherwise bricks
         if (!consumed) {
@@ -4490,8 +4559,11 @@ explosions.forEach(explosion => {
       const alpha = renderAlphaRef.current;
       if (hist && hist.length > 1 && alpha < 1) {
         const prev = hist[hist.length - 2];
-        ballDrawX = prev.x + (ball.position.x - prev.x) * alpha;
-        ballDrawY = prev.y + (ball.position.y - prev.y) * alpha;
+        const jump = Math.hypot(ball.position.x - prev.x, ball.position.y - prev.y);
+        if (jump < 80) {
+          ballDrawX = prev.x + (ball.position.x - prev.x) * alpha;
+          ballDrawY = prev.y + (ball.position.y - prev.y) * alpha;
+        }
       }
 
       drawPremiumBall(ctx, ballDrawX, ballDrawY, ball.radius, isFireball, isBigBall);
