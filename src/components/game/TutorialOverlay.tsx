@@ -73,8 +73,19 @@ const steps: Step[] = [
     ),
   },
   {
-    title: 'RUN OUT? BUY MORE!',
-    body: 'When an emergency power-up runs out, tapping it lets you instantly BUY one with coins — even mid-level. Never get stuck again!',
+    {
+    title: 'UPGRADE YOUR DRONE',
+    body: 'Open the SHOP and tap HELP. Tap “Make Drone Stronger” to make the helper drone shoot more bullets, faster and aim better.',
+    visual: (
+      <div className="flex flex-col items-center justify-center gap-2">
+        <div className="text-4xl">👆</div>
+        <div className="text-xs text-cyan-300">TAP SHOP → HELP</div>
+      </div>
+    ),
+  },
+  {
+    title: 'BUY POWER-UPS',
+    body: 'When a power-up runs out, tap it to BUY one with coins. In the SHOP every box has its own colour so it is easy to find.',
     visual: (
       <div className="flex flex-col items-center gap-2">
         <div className="px-4 py-2 rounded-lg border border-cyan-400/40 bg-black/60">
@@ -120,9 +131,11 @@ const TutorialOverlay: React.FC<Props> = ({ onClose }) => {
           <X className="w-4 h-4" />
         </button>
 
-        <div className="text-center mb-2 text-xs text-cyan-300/70 font-bold tracking-widest">
+                <div className="text-center mb-2 text-xs text-cyan-300/70 font-bold tracking-widest">
           HOW TO PLAY  ·  {step + 1}/{steps.length}
         </div>
+
+        <div className="text-center text-3xl mb-1 animate-bounce">👆</div>
 
         <h2 className="text-center font-display text-2xl font-bold text-cyan-300 mb-4" style={{ textShadow: '0 0 12px hsla(180,100%,60%,0.6)' }}>
           {s.title}
