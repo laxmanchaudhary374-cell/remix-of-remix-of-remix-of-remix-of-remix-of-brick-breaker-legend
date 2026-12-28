@@ -111,7 +111,7 @@ export const shouldDropPowerUp = (): boolean => {
 
 export const getRandomPowerUpType = (): PowerUpType => {
   const types: PowerUpType[] = ['widen', 'multiball', 'sevenball', 'bigball', 'slow', 'extralife', 'fireball', 'laser', 'magnet', 'shield', 'shrink', 'speedup', 'autopaddle', 'shock', 'ghost', 'helper'];
-  const weights = [0.10, 0.09, 0.04, 0.06, 0.08, 0.06, 0.08, 0.06, 0.05, 0.05, 0.04, 0.04, 0.06, 0.05, 0.14, 0.1];
+    const weights = [0.10, 0.0675, 0.04, 0.06, 0.08, 0.06, 0.06, 0.06, 0.05, 0.05, 0.04, 0.04, 0.06, 0.0375, 0.14, 0.1];
   
   const random = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
   let cumulative = 0;
