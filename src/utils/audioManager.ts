@@ -187,6 +187,23 @@ class AudioManager {
         break;
     }
   }
+  playMetalHit(): void {
+    if (!this.audioContext || this._masterVolume === 0) return;
+    const now = performance.now();
+    if (now - this.lastBrickDestroyTime < this.SOUND_THROTTLE) return;
+    this.lastBrickDestroyTime = now;
+    this.playSynth(520, 0.05, 'square', true);
+    this.playSynth(880, 0.07, 'triangle', true, 20);
+  }
+
+  playStoneHit(): void {
+    if (!this.audioContext || this._masterVolume === 0) return;
+    const now = performance.now();
+    if (now - this.lastBrickDestroyTime < this.SOUND_THROTTLE) return;
+    this.lastBrickDestroyTime = now;
+    this.playSynth(110, 0.09, 'sine', true);
+    this.playSynth(180, 0.06, 'triangle', true, -10);
+  }
 
   playPowerUp(): void {
     if (!this.audioContext) return;
@@ -358,7 +375,7 @@ startMonsterMusic(): void {
   private playMusicFromBuffer(): void {
     if (!this.audioContext || !this.musicGain || !this.musicBuffer || !this.isMusicPlaying) return;
     if (this._masterVolume === 0) return;
-    if (this.bossMode) return;
+        if (this.bossMode) return;
 
     if (this.backgroundMusic) {
       try { this.backgroundMusic.stop(); } catch {}
@@ -374,7 +391,7 @@ startMonsterMusic(): void {
 
   private applyMusicGain(): void {
     if (!this.musicGain) return;
-    this.musicGain.gain.value = this.bossMode ? 0 : this._musicVolume;
+        this.musicGain.gain.value = this._musicVolume;
   }
 
   setBossMode(on: boolean, level: number = 10): void {
@@ -458,7 +475,7 @@ startMonsterMusic(): void {
         try { this.backgroundMusic.stop(); } catch (e) {}
         this.backgroundMusic = null;
       }
-    } else if (this._musicVolume > 0.01 && this.isMusicPlaying && !this.backgroundMusic && !document.hidden && !this.bossMode) {
+        } else if (this._musicVolume > 0.01 && this.isMusicPlaying && !this.backgroundMusic && !document.hidden) {
       this.playMusicFromBuffer();
     }
   }
