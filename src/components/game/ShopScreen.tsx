@@ -174,7 +174,7 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
                   <span className="text-lg">📺</span>
                   <span className="font-display text-base font-bold text-white">Watch Ad for 300 Coins</span>
                 </div>
-                <p className="text-xs text-gray-400 mb-3">Free coins – just watch a short ad!</p>
+                                <p className="text-sm text-slate-200 mb-3">Free coins – just watch a short ad!</p>
                 <button
                   onClick={handleWatchAd}
                   className="w-full py-3 rounded-xl font-display text-sm font-bold text-white"
@@ -250,8 +250,8 @@ const ShopScreen: React.FC<ShopScreenProps> = ({ coins, onPurchase, onAddCoins, 
                     }}
                   >
                     <div className="flex-1 text-left">
-                      <div className="font-display text-sm font-bold text-white">{item.name}</div>
-                      <div className="text-xs text-gray-400">{item.description}</div>
+                                        <div className="font-sans text-base font-bold text-white leading-snug">{item.name}</div>
+                      <div className="font-sans text-sm text-slate-200 leading-snug">{item.description}</div>
                     </div>
                     <div className="flex items-center gap-1 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(255, 200, 0, 0.1)', border: '1px solid rgba(255, 200, 0, 0.3)' }}>
                       <span className="text-xs">🪙</span>
