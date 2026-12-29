@@ -4248,7 +4248,7 @@ explosions.forEach(explosion => {
       const rising = robot.vy < -0.5 ? 1 : robot.vy > 0.5 ? 0.35 : 0.65;
       const flameLen = (robot.big ? 46 : 30) * rising;
 
-      for (const fx of [0.34, 0.66]) {
+            for (const fx of (lowFx ? [] : [0.34, 0.66])) {
         const fcx = bx + drawW * fx;
         const fcy = by + drawH * 0.9;
 
