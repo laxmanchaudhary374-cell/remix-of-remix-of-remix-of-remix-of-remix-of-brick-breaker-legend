@@ -3999,17 +3999,19 @@ explosions.forEach(explosion => {
       ctx.beginPath();
       ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowColor = 'hsl(20, 100%, 50%)';
-      ctx.shadowBlur = 24;
+           ctx.shadowColor = 'hsl(20, 100%, 50%)';
+      ctx.shadowBlur = lowFx ? 0 : 24;
       ctx.fillStyle = 'hsl(45, 100%, 75%)';
       ctx.beginPath();
       ctx.arc(f.x, f.y, 8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 0.5 + Math.random() * 0.4;
-      ctx.fillStyle = 'hsl(10, 100%, 55%)';
-      ctx.beginPath();
-      ctx.arc(f.x + (Math.random() - 0.5) * 6, f.y + (Math.random() - 0.5) * 6, 6, 0, Math.PI * 2);
-      ctx.fill();
+      if (!lowFx) {
+        ctx.globalAlpha = 0.5 + Math.random() * 0.4;
+        ctx.fillStyle = 'hsl(10, 100%, 55%)';
+        ctx.beginPath();
+        ctx.arc(f.x + (Math.random() - 0.5) * 6, f.y + (Math.random() - 0.5) * 6, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     });
 
