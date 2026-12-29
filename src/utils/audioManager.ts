@@ -352,7 +352,6 @@ startMonsterMusic(): void {
 
   async startBackgroundMusic(): Promise<void> {
     if (!this.audioContext || !this.musicGain) return;
-    if (this.bossMode) return;
     if (this.isMusicPlaying && this.backgroundMusic) return;
 
     this.isMusicPlaying = true;
@@ -375,7 +374,6 @@ startMonsterMusic(): void {
   private playMusicFromBuffer(): void {
     if (!this.audioContext || !this.musicGain || !this.musicBuffer || !this.isMusicPlaying) return;
     if (this._masterVolume === 0) return;
-        if (this.bossMode) return;
 
     if (this.backgroundMusic) {
       try { this.backgroundMusic.stop(); } catch {}
@@ -602,12 +600,27 @@ startMonsterMusic(): void {
     noise.start(now); noise.stop(now + dur);
     }
 
-  playScreenOpen(): void {
+  playScreenOpen(screen: string = 'menu'): void {
     if (!this.audioContext) return;
-    [520, 660, 880].forEach((freq, i) => {
-      setTimeout(() => this.playSynth(freq, 0.12, 'triangle', true), i * 60);
+
+    const themes: Record<string, { notes: number[]; type: OscillatorType; base: number }> = {
+      splash:        { notes: [392, 523, 659], type: 'sine',     base: 110 },
+      menu:          { notes: [520, 660, 880], type: 'triangle', base: 120 },
+      playing:       { notes: [440, 554, 659], type: 'square',   base: 130 },
+      paused:        { notes: [500, 380],      type: 'sine',     base: 100 },
+      gameover:      { notes: [392, 311, 233], type: 'sawtooth', base: 80 },
+      levelcomplete: { notes: [523, 659, 784, 1047], type: 'triangle', base: 150 },
+      won:           { notes: [523, 659, 784, 1047, 1319], type: 'triangle', base: 160 },
+      shop:          { notes: [660, 880, 1100], type: 'sine',    base: 140 },
+      settings:      { notes: [330, 440],      type: 'sine',     base: 90 },
+    };
+
+    const t = themes[screen] ?? themes.menu;
+
+    t.notes.forEach((freq, i) => {
+      setTimeout(() => this.playSynth(freq, 0.12, t.type, true), i * 60);
     });
-    this.playSynth(120, 0.22, 'sawtooth', true);
+    this.playSynth(t.base, 0.22, 'sawtooth', true);
   }
   
   playShipDestroy(): void {

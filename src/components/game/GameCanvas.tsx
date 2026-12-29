@@ -119,9 +119,9 @@ const filterBricksByMonsterShape = (bricks: Brick[], img: HTMLImageElement): Bri
   const c = off.getContext('2d');
   if (!c) return bricks;
 
-  c.drawImage(img, 0, 0);
   let data: Uint8ClampedArray;
   try {
+    c.drawImage(img, 0, 0);
     data = c.getImageData(0, 0, off.width, off.height).data;
   } catch {
     return bricks;
@@ -147,6 +147,30 @@ const filterBricksByMonsterShape = (bricks: Brick[], img: HTMLImageElement): Bri
     return opaque / 16 > 0.35;
   });
 };
+
+const redTintCache = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+const getRedTint = (img: HTMLImageElement): HTMLCanvasElement | null => {
+  const cached = redTintCache.get(img);
+  if (cached) return cached;
+  if (!img.complete || img.naturalWidth === 0) return null;
+
+  try {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(255,40,40,0.75)';
+    g.fillRect(0, 0, c.width, c.height);
+    redTintCache.set(img, c);
+    return c;
+  } catch {
+    return null;
+  }
+};
+
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 const LOW_RAM = isLowRamDevice();
 
@@ -630,7 +654,7 @@ setBricks(newBricks);
       // Keep only bricks that sit on the monster artwork → the boss has a shape
       const mImg = getMonsterImage(gameState.level);
       const shaped = filterBricksByMonsterShape(newBricks, mImg);
-      if (shaped.length > 0) {
+      if (shaped.length >= 12) {
         newBricks.length = 0;
         newBricks.push(...shaped);
         bricksRef.current = newBricks;
@@ -2204,7 +2228,7 @@ setLasers(prevLasers => {
         const db = Math.hypot(ball.position.x - portal.bx, ball.position.y - portal.by);
 
         if (da < portal.radius + ball.radius) {
-          const nx = portal.bx + portal.radius + ball.radius + 2;
+          const nx = portal.bx + portal.radius + ball.radius + 10;
           const ny = portal.by;
           return {
             ...ball,
@@ -2214,7 +2238,7 @@ setLasers(prevLasers => {
           };
         }
         if (db < portal.radius + ball.radius) {
-          const nx = portal.ax + portal.radius + ball.radius + 2;
+          const nx = portal.ax + portal.radius + ball.radius + 10;
           const ny = portal.ay;
           return {
             ...ball,
@@ -2232,7 +2256,7 @@ setLasers(prevLasers => {
         if (next !== b) teleported = true;
         return next;
       }));
-      if (teleported) portal.cooldownUntil = gameTime + 0.4;
+      if (teleported) portal.cooldownUntil = gameTime + 0.9;
     }
 
     // Check brick collisions
@@ -3954,15 +3978,23 @@ explosions.forEach(explosion => {
       });
     }
 
-        // Boss fireballs — bigger + live flame
+    const MF_PALETTES = [
+      ['hsla(50,100%,80%,1)', 'hsla(30,100%,55%,0.95)', 'hsla(15,100%,45%,0.7)', 'hsla(0,100%,30%,0)'],   // fire
+      ['hsla(290,100%,88%,1)', 'hsla(275,100%,62%,0.95)', 'hsla(265,100%,45%,0.7)', 'hsla(260,100%,30%,0)'], // purple
+      ['hsla(100,100%,82%,1)', 'hsla(110,100%,50%,0.95)', 'hsla(120,100%,35%,0.7)', 'hsla(130,100%,20%,0)'], // toxic green
+      ['hsla(200,100%,90%,1)', 'hsla(205,100%,60%,0.95)', 'hsla(210,100%,45%,0.7)', 'hsla(220,100%,30%,0)'], // electric blue
+      ['hsla(55,100%,88%,1)', 'hsla(48,100%,58%,0.95)', 'hsla(42,100%,45%,0.7)', 'hsla(38,100%,30%,0)'],   // gold
+    ];
+    const mfPal = MF_PALETTES[Math.max(0, Math.floor(gameState.level / 10) - 1) % MF_PALETTES.length];
+
     monsterFires.forEach(f => {
       const r = 22;
       ctx.save();
       const g = ctx.createRadialGradient(f.x, f.y, 2, f.x, f.y, r);
-      g.addColorStop(0, 'hsla(50, 100%, 80%, 1)');
-      g.addColorStop(0.25, 'hsla(30, 100%, 55%, 0.95)');
-      g.addColorStop(0.55, 'hsla(15, 100%, 45%, 0.7)');
-      g.addColorStop(1, 'hsla(0, 100%, 30%, 0)');
+      g.addColorStop(0, mfPal[0]);
+      g.addColorStop(0.25, mfPal[1]);
+      g.addColorStop(0.55, mfPal[2]);
+      g.addColorStop(1, mfPal[3]);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
@@ -4255,10 +4287,12 @@ explosions.forEach(explosion => {
       ctx.globalAlpha = 1;
 
       if (dying) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = `rgba(255,40,40,${0.16 + 0.2 * Math.abs(Math.sin(gameTime * 9))})`;
-        ctx.fillRect(-drawW / 2, -drawH / 2, drawW, drawH);
-        ctx.globalCompositeOperation = 'source-over';
+        const tint = getRedTint(img);
+        if (tint) {
+          ctx.globalAlpha = 0.3 + 0.35 * Math.abs(Math.sin(gameTime * 9));
+          ctx.drawImage(tint, -drawW / 2, -drawH / 2, drawW, drawH);
+          ctx.globalAlpha = 1;
+        }
       }
 
       ctx.restore();
@@ -4289,12 +4323,12 @@ explosions.forEach(explosion => {
       ctx.globalAlpha = 1;
 
       if (drone.hp === 1) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = `rgba(255,50,50,${0.2 + 0.25 * Math.abs(Math.sin(gameTime * 9))})`;
-        ctx.beginPath();
-        ctx.arc(0, 0, drawW * 0.42, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalCompositeOperation = 'source-over';
+        const tint = getRedTint(img);
+        if (tint) {
+          ctx.globalAlpha = 0.3 + 0.35 * Math.abs(Math.sin(gameTime * 9));
+          ctx.drawImage(tint, -drawW / 2, -drawH / 2, drawW, drawH);
+          ctx.globalAlpha = 1;
+        }
       }
 
       ctx.restore();
@@ -4464,25 +4498,65 @@ explosions.forEach(explosion => {
 
     const portal = portalRef.current;
     if (portal) {
-      for (const [px, py, color] of [
-        [portal.ax, portal.ay, '#7b5cff'],
-        [portal.bx, portal.by, '#19e0ff'],
-      ] as Array<[number, number, string]>) {
+      const PALETTES = ['#19e0ff', '#b04dff', '#3dff7a', '#ffd23d', '#ff4d5e', '#8fb8ff'];
+      const pcol = PALETTES[Math.max(0, gameState.level - 1) % PALETTES.length];
+
+      for (const [px, py] of [[portal.ax, portal.ay], [portal.bx, portal.by]] as Array<[number, number]>) {
+        const R = portal.radius + 6;
         ctx.save();
-        const g = ctx.createRadialGradient(px, py, 2, px, py, portal.radius + 6);
-        g.addColorStop(0, '#ffffff');
-        g.addColorStop(0.35, color);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
+
+        // outer dark metal frame
+        const frame = ctx.createLinearGradient(px - R, py - R, px + R, py + R);
+        frame.addColorStop(0, '#9aa6b5');
+        frame.addColorStop(0.5, '#3a4452');
+        frame.addColorStop(1, '#7d8794');
+        ctx.strokeStyle = frame;
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.arc(px, py, portal.radius + 6, 0, Math.PI * 2);
+        ctx.arc(px, py, R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // bolts on the frame
+        ctx.fillStyle = '#d7dee6';
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + gameTime * 0.2;
+          ctx.beginPath();
+          ctx.arc(px + Math.cos(a) * R, py + Math.sin(a) * R, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // glowing inner ring
+        ctx.strokeStyle = pcol;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = pcol;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(px, py, R - 5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // swirling vortex (rotates)
+        ctx.shadowBlur = 0;
+        for (let s = 0; s < 3; s++) {
+          const start = gameTime * (1.4 + s * 0.3);
+          ctx.strokeStyle = pcol;
+          ctx.globalAlpha = 0.55 - s * 0.12;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px, py, R - 8 - s * 4, start, start + Math.PI * 1.2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // bright centre
+        const core = ctx.createRadialGradient(px, py, 1, px, py, R - 6);
+        core.addColorStop(0, '#ffffff');
+        core.addColorStop(0.35, pcol);
+        core.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(px, py, R - 6, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(px, py, portal.radius, 0, Math.PI * 2);
-        ctx.stroke();
         ctx.restore();
       }
     }

@@ -111,7 +111,7 @@ const BrickBreakerGame: React.FC = () => {
   const [showDaily, setShowDaily] = useState(false);
 
   useEffect(() => {
-    audioManager.playScreenOpen();
+    audioManager.playScreenOpen(screenState);
   }, [screenState]);
 
   // Check daily reward on startup
