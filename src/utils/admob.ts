@@ -340,11 +340,21 @@ export async function showInterstitialAd(
     return;
   }
 
-  if (!interstitialReady) {
-    console.log('[Ads] Interstitial not ready — continuing without an ad');
-    onDismiss?.();
-    return;
-  }
+    if (!interstitialReady) {
+    // Give an in-flight preload a short chance to finish (max 2 seconds)
+    if (!interstitialPrepareInProgress) {
+      void preloadInterstitial();
+    }
+    const waitStart = Date.now();
+    while (!interstitialReady && Date.now() - waitStart < 2000) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    if (!interstitialReady) {
+      console.log('[Ads] Interstitial not ready — continuing without an ad');
+      onDismiss?.();
+      return;
+    }
+    }
 
   if (interstitialInProgress || rewardedAdInProgress) {
     console.warn('[Ads] Another ad is already active; continuing without a second ad.');
