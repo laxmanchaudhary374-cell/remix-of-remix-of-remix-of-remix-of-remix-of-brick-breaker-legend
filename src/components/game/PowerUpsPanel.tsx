@@ -73,7 +73,7 @@ const PowerUpsPanel: React.FC<PowerUpsPanelProps> = ({ coins, onPurchase }) => {
                 <div className="font-display text-sm text-white">
                   {powerUp.name}
                 </div>
-                <div className="text-xs" style={{ color: '#6688aa' }}>
+                                <div className="text-sm" style={{ color: '#c8d8ea' }}>
                   {powerUp.description}
                 </div>
               </div>
@@ -94,10 +94,10 @@ const PowerUpsPanel: React.FC<PowerUpsPanelProps> = ({ coins, onPurchase }) => {
       </div>
       
       <div className="mt-4 text-center">
-        <p className="text-xs" style={{ color: '#5577aa' }}>
+                <p className="text-sm" style={{ color: '#c8d8ea' }}>
           Your coins: <span className="font-display font-bold" style={{ color: '#ffdd44' }}>{coins}</span>
         </p>
-        <p className="text-[10px] mt-1" style={{ color: '#334466' }}>
+                <p className="text-xs mt-1" style={{ color: '#9fb4cc' }}>
           Purchased power-ups are available at level start
         </p>
       </div>
