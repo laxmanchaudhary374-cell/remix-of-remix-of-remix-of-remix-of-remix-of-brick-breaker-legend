@@ -73,7 +73,6 @@ const steps: Step[] = [
     ),
   },
   {
-    {
     title: 'UPGRADE YOUR DRONE',
     body: 'Open the SHOP and tap HELP. Tap “Make Drone Stronger” to make the helper drone shoot more bullets, faster and aim better.',
     visual: (
